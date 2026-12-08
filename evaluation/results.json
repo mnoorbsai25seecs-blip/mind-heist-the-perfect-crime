@@ -1,0 +1,124 @@
+{
+  "full_budget": {
+    "seeds": [
+      101,
+      202,
+      303,
+      404,
+      505
+    ],
+    "max_turns": 16,
+    "peak_memory_kb": 70.31,
+    "summary": {
+      "baseline_easy": {
+        "runs": 25,
+        "correct_rate": 1.0,
+        "false_accusation_rate": 0.0,
+        "inconclusive_rate": 0.0,
+        "avg_actions": 2.0,
+        "avg_time_ms": 0.787
+      },
+      "baseline_medium": {
+        "runs": 25,
+        "correct_rate": 1.0,
+        "false_accusation_rate": 0.0,
+        "inconclusive_rate": 0.0,
+        "avg_actions": 3.72,
+        "avg_time_ms": 1.549
+      },
+      "baseline_hard": {
+        "runs": 25,
+        "correct_rate": 1.0,
+        "false_accusation_rate": 0.0,
+        "inconclusive_rate": 0.0,
+        "avg_actions": 10.2,
+        "avg_time_ms": 5.057
+      },
+      "improved_easy": {
+        "runs": 25,
+        "correct_rate": 1.0,
+        "false_accusation_rate": 0.0,
+        "inconclusive_rate": 0.0,
+        "avg_actions": 3.96,
+        "avg_time_ms": 12.186
+      },
+      "improved_medium": {
+        "runs": 25,
+        "correct_rate": 1.0,
+        "false_accusation_rate": 0.0,
+        "inconclusive_rate": 0.0,
+        "avg_actions": 8.88,
+        "avg_time_ms": 25.145
+      },
+      "improved_hard": {
+        "runs": 25,
+        "correct_rate": 1.0,
+        "false_accusation_rate": 0.0,
+        "inconclusive_rate": 0.0,
+        "avg_actions": 9.44,
+        "avg_time_ms": 20.481
+      }
+    }
+  },
+  "constrained_budget": {
+    "seeds": [
+      101,
+      202,
+      303,
+      404,
+      505
+    ],
+    "max_turns": 5,
+    "peak_memory_kb": 66.72,
+    "summary": {
+      "baseline_easy": {
+        "runs": 25,
+        "correct_rate": 1.0,
+        "false_accusation_rate": 0.0,
+        "inconclusive_rate": 0.0,
+        "avg_actions": 2.0,
+        "avg_time_ms": 2.185
+      },
+      "baseline_medium": {
+        "runs": 25,
+        "correct_rate": 1.0,
+        "false_accusation_rate": 0.0,
+        "inconclusive_rate": 0.0,
+        "avg_actions": 2.8,
+        "avg_time_ms": 3.198
+      },
+      "baseline_hard": {
+        "runs": 25,
+        "correct_rate": 0.6,
+        "false_accusation_rate": 0.0,
+        "inconclusive_rate": 0.4,
+        "avg_actions": 4.2,
+        "avg_time_ms": 3.76
+      },
+      "improved_easy": {
+        "runs": 25,
+        "correct_rate": 1.0,
+        "false_accusation_rate": 0.0,
+        "inconclusive_rate": 0.0,
+        "avg_actions": 3.96,
+        "avg_time_ms": 6.719
+      },
+      "improved_medium": {
+        "runs": 25,
+        "correct_rate": 1.0,
+        "false_accusation_rate": 0.0,
+        "inconclusive_rate": 0.0,
+        "avg_actions": 5.0,
+        "avg_time_ms": 8.744
+      },
+      "improved_hard": {
+        "runs": 25,
+        "correct_rate": 1.0,
+        "false_accusation_rate": 0.0,
+        "inconclusive_rate": 0.0,
+        "avg_actions": 5.0,
+        "avg_time_ms": 9.37
+      }
+    }
+  }
+}
