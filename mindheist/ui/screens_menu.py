@@ -1,0 +1,493 @@
+"""Menu, setup, briefing, settings, and tutorial screens (Screens 1-6, 16, 17)."""
+
+from __future__ import annotations
+
+import pygame
+
+from mindheist.ai.difficulty import get_difficulty_profile
+from mindheist.config import (
+    AIAgentType,
+    APP_SUBTITLE,
+    APP_TITLE,
+    Difficulty,
+    GameMode,
+    PALETTE,
+    VERSION,
+    WINDOW_HEIGHT,
+    WINDOW_WIDTH,
+)
+from mindheist.ui.theme import (
+    Button,
+    FontCache,
+    draw_badge,
+    draw_card,
+    draw_wrapped_text,
+)
+
+
+def _draw_header(surface: pygame.Surface, fonts: FontCache, title: str, subtitle: str = "") -> None:
+    t = fonts.get(30, bold=True).render(title, True, PALETTE["gold"])
+    surface.blit(t, (48, 32))
+    if subtitle:
+        s = fonts.get(16).render(subtitle, True, PALETTE["text_muted"])
+        surface.blit(s, (48, 70))
+    pygame.draw.line(surface, PALETTE["border"], (48, 102), (WINDOW_WIDTH - 48, 102), 1)
+
+
+def render_splash(app, surface: pygame.Surface, fonts: FontCache, mouse_pos: tuple[int, int]) -> list[Button]:
+    surface.fill(PALETTE["bg_navy"])
+    card = pygame.Rect(WINDOW_WIDTH // 2 - 340, WINDOW_HEIGHT // 2 - 190, 680, 380)
+    draw_card(surface, card, bg_color=PALETTE["bg_charcoal"], border_color=PALETTE["gold"], radius=12, border_width=2)
+
+    badge = fonts.get(14, bold=True).render("NUST SEECS  |  CS272 ARTIFICIAL INTELLIGENCE  |  FALL 2026", True, PALETTE["gold"])
+    surface.blit(badge, (card.centerx - badge.get_width() // 2, card.y + 38))
+
+    title = fonts.get(44, bold=True).render("MIND HEIST", True, PALETTE["text_primary"])
+    surface.blit(title, (card.centerx - title.get_width() // 2, card.y + 92))
+
+    sub = fonts.get(22, bold=True).render("THE PERFECT CRIME", True, PALETTE["gold"])
+    surface.blit(sub, (card.centerx - sub.get_width() // 2, card.y + 148))
+
+    desc = fonts.get(16).render(
+        "Three Player-vs-AI Modes  •  Five Cases  •  Bayesian & Rule-Based Agents",
+        True,
+        PALETTE["text_muted"],
+    )
+    surface.blit(desc, (card.centerx - desc.get_width() // 2, card.y + 205))
+
+    btn = Button(
+        pygame.Rect(card.centerx - 130, card.bottom - 90, 260, 48),
+        "Enter Investigation HQ",
+        lambda: app.navigate("main_menu"),
+        accent=True,
+        font_size=18,
+    )
+    btn.draw(surface, fonts, mouse_pos)
+    return [btn]
+
+
+def render_main_menu(app, surface: pygame.Surface, fonts: FontCache, mouse_pos: tuple[int, int]) -> list[Button]:
+    surface.fill(PALETTE["bg_navy"])
+    _draw_header(surface, fonts, APP_TITLE, f"{APP_SUBTITLE}  •  v{VERSION}")
+
+    # Left panel: menu buttons
+    buttons: list[Button] = []
+    menu_items = [
+        ("New Investigation", lambda: app.navigate("mode_select"), True, False),
+        ("Resume Last Saved Case", app.resume_saved_case, False, not app.has_saved_case()),
+        ("Instructions & Tutorial", lambda: app.navigate("instructions"), False, False),
+        ("Settings & AI Engine", lambda: app.navigate("settings"), False, False),
+        ("Quit Game", app.quit_game, False, False),
+    ]
+    y = 148
+    for label, cb, accent, disabled in menu_items:
+        b = Button(pygame.Rect(64, y, 360, 52), label, cb, accent=accent, disabled=disabled, font_size=18)
+        b.draw(surface, fonts, mouse_pos)
+        buttons.append(b)
+        y += 68
+
+    # Right panel: Project & Mode summary card
+    info_rect = pygame.Rect(470, 148, WINDOW_WIDTH - 534, 460)
+    draw_card(surface, info_rect, bg_color=PALETTE["bg_charcoal"], border_color=PALETTE["border"], radius=10)
+
+    h = fonts.get(22, bold=True).render("Case Briefing & AI Architecture", True, PALETTE["gold"])
+    surface.blit(h, (info_rect.x + 28, info_rect.y + 24))
+
+    overview = (
+        "Investigate five interconnected crimes—each with five distinct suspects, hidden motives, "
+        "unrelated personal secrets, and forensic clues. Every case is playable in all three Player-vs-AI modes:\n\n"
+        "• Mode 1 — The Detective: Interrogate AI suspects, uncover contradictions, and accuse the culprit.\n"
+        "• Mode 2 — The Suspect: Play as one of the 5 suspects (guilty or innocent) against an AI Detective.\n"
+        "• Mode 3 — Rival Investigation: Race a competing AI Detective to solve the case fairly.\n\n"
+        f"Active AI Engine: {app.settings['ai_agent'].title()}  |  "
+        f"Selected Mode: {app.selected_mode.value.title()}  |  "
+        f"Difficulty: {app.selected_difficulty.value.title()}"
+    )
+    draw_wrapped_text(
+        surface,
+        overview,
+        fonts.get(16),
+        PALETTE["text_primary"],
+        pygame.Rect(info_rect.x + 28, info_rect.y + 68, info_rect.width - 56, 310),
+        line_spacing=6,
+    )
+
+    team_txt = (
+        "Team BSAI-22K25 (NUST SEECS): Muhammad Asad Nor (542036) • "
+        "Moaz Abdul Momin (546018) • Jalilurehman Saeed (578322)"
+    )
+    surface.blit(fonts.get(13).render(team_txt, True, PALETTE["text_muted"]), (info_rect.x + 28, info_rect.bottom - 38))
+    return buttons
+
+
+def render_mode_select(app, surface: pygame.Surface, fonts: FontCache, mouse_pos: tuple[int, int]) -> list[Button]:
+    surface.fill(PALETTE["bg_navy"])
+    _draw_header(surface, fonts, "Select Gameplay Mode", "All three modes feature active human-vs-AI gameplay.")
+
+    modes = [
+        (
+            GameMode.DETECTIVE,
+            "MODE 1: THE DETECTIVE",
+            "Player = Detective  |  AI = 5 Suspects",
+            "Search locations, examine forensic & digital evidence, interrogate suspects using Friendly/Press/Confront tactics, spot contradictions, and make the final accusation.",
+        ),
+        (
+            GameMode.SUSPECT,
+            "MODE 2: THE SUSPECT",
+            "Player = Suspect  |  AI = Detective & 4 Suspects",
+            "Assume a suspect's identity (guilty or innocent). Respond to AI Detective questioning—tell the truth, evade, conceal secrets, or deflect suspicion.",
+        ),
+        (
+            GameMode.RIVAL,
+            "MODE 3: RIVAL INVESTIGATION",
+            "Player = Detective  |  AI = Rival Detective",
+            "Compete turn-by-turn against an AI Detective on the same public case. Both have equal legal actions and no hidden-truth access.",
+        ),
+    ]
+
+    buttons: list[Button] = []
+    card_w = 370
+    gap = 28
+    start_x = (WINDOW_WIDTH - (3 * card_w + 2 * gap)) // 2
+
+    for i, (mode, title, roles, desc) in enumerate(modes):
+        rect = pygame.Rect(start_x + i * (card_w + gap), 140, card_w, 430)
+        selected = app.selected_mode == mode
+        draw_card(
+            surface,
+            rect,
+            bg_color=PALETTE["bg_charcoal"],
+            border_color=PALETTE["gold"] if selected else PALETTE["border"],
+            border_width=2 if selected else 1,
+        )
+        surface.blit(fonts.get(20, bold=True).render(title, True, PALETTE["gold"]), (rect.x + 22, rect.y + 24))
+        surface.blit(fonts.get(14, bold=True).render(roles, True, PALETTE["blue_accent"]), (rect.x + 22, rect.y + 58))
+        draw_wrapped_text(
+            surface,
+            desc,
+            fonts.get(16),
+            PALETTE["text_primary"],
+            pygame.Rect(rect.x + 22, rect.y + 102, rect.width - 44, 230),
+            line_spacing=6,
+        )
+        btn = Button(
+            pygame.Rect(rect.x + 22, rect.bottom - 66, rect.width - 44, 44),
+            "Selected" if selected else "Choose Mode",
+            lambda m=mode: app.select_mode(m),
+            accent=selected,
+        )
+        btn.draw(surface, fonts, mouse_pos)
+        buttons.append(btn)
+
+    back = Button(pygame.Rect(48, WINDOW_HEIGHT - 74, 150, 44), "← Back", lambda: app.navigate("main_menu"))
+    nxt = Button(
+        pygame.Rect(WINDOW_WIDTH - 248, WINDOW_HEIGHT - 74, 200, 44),
+        "Next: Difficulty →",
+        lambda: app.navigate("difficulty_select"),
+        accent=True,
+    )
+    back.draw(surface, fonts, mouse_pos)
+    nxt.draw(surface, fonts, mouse_pos)
+    buttons.extend([back, nxt])
+    return buttons
+
+
+def render_difficulty_select(app, surface: pygame.Surface, fonts: FontCache, mouse_pos: tuple[int, int]) -> list[Button]:
+    surface.fill(PALETTE["bg_navy"])
+    _draw_header(
+        surface,
+        fonts,
+        "Select AI Difficulty",
+        f"Mode: {app.selected_mode.value.title()}  •  Difficulty alters actual AI reasoning & suspect strategy.",
+    )
+
+    buttons: list[Button] = []
+    card_w = 370
+    gap = 28
+    start_x = (WINDOW_WIDTH - (3 * card_w + 2 * gap)) // 2
+
+    for i, diff in enumerate([Difficulty.EASY, Difficulty.MEDIUM, Difficulty.HARD]):
+        prof = get_difficulty_profile(diff)
+        rect = pygame.Rect(start_x + i * (card_w + gap), 140, card_w, 430)
+        selected = app.selected_difficulty == diff
+        draw_card(
+            surface,
+            rect,
+            bg_color=PALETTE["bg_charcoal"],
+            border_color=PALETTE["gold"] if selected else PALETTE["border"],
+            border_width=2 if selected else 1,
+        )
+        surface.blit(fonts.get(24, bold=True).render(prof.label.upper(), True, PALETTE["gold"]), (rect.x + 22, rect.y + 24))
+        details = (
+            f"{prof.description}\n\n"
+            f"• Reliability Weighting: {int(prof.reliability_weighting * 100)}%\n"
+            f"• Observation Noise: {int(prof.observation_noise * 100)}%\n"
+            f"• Contradiction Weight: {prof.contradiction_weight:.2f}x\n"
+            f"• Accuse Threshold: {int(prof.accuse_threshold * 100)}%\n"
+            f"• Suspect Evasion Skill: {int(prof.suspect_evasion_skill * 100)}%"
+        )
+        draw_wrapped_text(
+            surface,
+            details,
+            fonts.get(15),
+            PALETTE["text_primary"],
+            pygame.Rect(rect.x + 22, rect.y + 72, rect.width - 44, 270),
+            line_spacing=6,
+        )
+        btn = Button(
+            pygame.Rect(rect.x + 22, rect.bottom - 66, rect.width - 44, 44),
+            "Selected" if selected else f"Select {prof.label}",
+            lambda d=diff: app.select_difficulty(d),
+            accent=selected,
+        )
+        btn.draw(surface, fonts, mouse_pos)
+        buttons.append(btn)
+
+    back = Button(pygame.Rect(48, WINDOW_HEIGHT - 74, 150, 44), "← Back", lambda: app.navigate("mode_select"))
+    nxt = Button(
+        pygame.Rect(WINDOW_WIDTH - 248, WINDOW_HEIGHT - 74, 200, 44),
+        "Next: Choose Case →",
+        lambda: app.navigate("case_select"),
+        accent=True,
+    )
+    back.draw(surface, fonts, mouse_pos)
+    nxt.draw(surface, fonts, mouse_pos)
+    buttons.extend([back, nxt])
+    return buttons
+
+
+def render_case_select(app, surface: pygame.Surface, fonts: FontCache, mouse_pos: tuple[int, int]) -> list[Button]:
+    surface.fill(PALETTE["bg_navy"])
+    _draw_header(
+        surface,
+        fonts,
+        "Select Crime Case",
+        f"Mode: {app.selected_mode.value.title()}  •  Difficulty: {app.selected_difficulty.value.title()}",
+    )
+
+    buttons: list[Button] = []
+    y = 122
+    for idx, bundle in enumerate(app.cases):
+        selected = app.selected_case_index == idx
+        card = pygame.Rect(48, y, 640, 102)
+        draw_card(
+            surface,
+            card,
+            bg_color=PALETTE["panel_alt"] if selected else PALETTE["bg_charcoal"],
+            border_color=PALETTE["gold"] if selected else PALETTE["border"],
+            border_width=2 if selected else 1,
+        )
+        surface.blit(fonts.get(19, bold=True).render(f"{idx + 1}. {bundle.public.title}", True, PALETTE["gold"]), (card.x + 18, card.y + 12))
+        surface.blit(fonts.get(14).render(bundle.public.setting, True, PALETTE["blue_accent"]), (card.x + 18, card.y + 40))
+        draw_wrapped_text(
+            surface,
+            bundle.public.crime_summary,
+            fonts.get(13),
+            PALETTE["text_muted"],
+            pygame.Rect(card.x + 18, card.y + 62, card.width - 150, 34),
+        )
+        btn = Button(
+            pygame.Rect(card.right - 122, card.y + 30, 104, 40),
+            "Selected" if selected else "Select",
+            lambda i=idx: app.select_case(i),
+            accent=selected,
+            font_size=14,
+        )
+        btn.draw(surface, fonts, mouse_pos)
+        buttons.append(btn)
+        y += 112
+
+    # Right preview panel (and Suspect Role selector if Mode 2)
+    bundle = app.cases[app.selected_case_index]
+    right = pygame.Rect(716, 122, WINDOW_WIDTH - 764, 548)
+    draw_card(surface, right, bg_color=PALETTE["bg_charcoal"], border_color=PALETTE["border"])
+    surface.blit(fonts.get(20, bold=True).render(bundle.public.title, True, PALETTE["gold"]), (right.x + 22, right.y + 18))
+    surface.blit(fonts.get(14).render(f"Target: {bundle.public.victim_or_target}", True, PALETTE["text_muted"]), (right.x + 22, right.y + 48))
+
+    if app.selected_mode == GameMode.SUSPECT:
+        surface.blit(fonts.get(16, bold=True).render("Choose Your Suspect Identity (Mode 2):", True, PALETTE["blue_accent"]), (right.x + 22, right.y + 84))
+        sy = right.y + 118
+        for s in bundle.public.suspects:
+            is_sel = app.selected_player_suspect_id == s.id
+            b = Button(
+                pygame.Rect(right.x + 22, sy, right.width - 44, 46),
+                f"{s.name} — {s.role}",
+                lambda sid=s.id: app.select_player_suspect(sid),
+                selected=is_sel,
+                font_size=14,
+            )
+            b.draw(surface, fonts, mouse_pos)
+            buttons.append(b)
+            sy += 56
+        note = "Note: Guilt or innocence is preserved from the case truth—play strategically!"
+        draw_wrapped_text(surface, note, fonts.get(14), PALETTE["text_muted"], pygame.Rect(right.x + 22, sy + 12, right.width - 44, 60))
+    else:
+        surface.blit(fonts.get(16, bold=True).render("Suspects Involved:", True, PALETTE["blue_accent"]), (right.x + 22, right.y + 84))
+        sy = right.y + 118
+        for s in bundle.public.suspects:
+            surface.blit(fonts.get(15, bold=True).render(f"• {s.name} ({s.role})", True, PALETTE["text_primary"]), (right.x + 22, sy))
+            surface.blit(fonts.get(13).render(f"  Personality: {s.personality}", True, PALETTE["text_muted"]), (right.x + 22, sy + 20))
+            sy += 48
+        surface.blit(
+            fonts.get(15, bold=True).render(
+                f"Locations: {len(bundle.public.locations)}   |   Evidence Items: {len(bundle.public.evidence_catalog)}",
+                True,
+                PALETTE["gold"],
+            ),
+            (right.x + 22, right.bottom - 52),
+        )
+
+    back = Button(pygame.Rect(48, WINDOW_HEIGHT - 74, 150, 44), "← Back", lambda: app.navigate("difficulty_select"))
+    nxt = Button(
+        pygame.Rect(WINDOW_WIDTH - 248, WINDOW_HEIGHT - 74, 200, 44),
+        "Case Briefing →",
+        lambda: app.navigate("case_briefing"),
+        accent=True,
+    )
+    back.draw(surface, fonts, mouse_pos)
+    nxt.draw(surface, fonts, mouse_pos)
+    buttons.extend([back, nxt])
+    return buttons
+
+
+def render_case_briefing(app, surface: pygame.Surface, fonts: FontCache, mouse_pos: tuple[int, int]) -> list[Button]:
+    surface.fill(PALETTE["bg_navy"])
+    bundle = app.cases[app.selected_case_index]
+    _draw_header(
+        surface,
+        fonts,
+        f"Case Briefing: {bundle.public.title}",
+        f"{bundle.public.setting}  •  Mode: {app.selected_mode.value.title()}  •  Difficulty: {app.selected_difficulty.value.title()}",
+    )
+
+    card = pygame.Rect(48, 124, WINDOW_WIDTH - 96, 520)
+    draw_card(surface, card, bg_color=PALETTE["bg_charcoal"], border_color=PALETTE["gold_dim"])
+
+    draw_badge(surface, fonts.get(14, bold=True), f"TARGET: {bundle.public.victim_or_target}", (card.x + 28, card.y + 24), PALETTE["panel_alt"], PALETTE["gold"])
+
+    draw_wrapped_text(
+        surface,
+        bundle.public.crime_summary,
+        fonts.get(18),
+        PALETTE["text_primary"],
+        pygame.Rect(card.x + 28, card.y + 74, card.width - 56, 110),
+        line_spacing=6,
+    )
+
+    surface.blit(fonts.get(18, bold=True).render("Key Locations & Suspects", True, PALETTE["gold"]), (card.x + 28, card.y + 190))
+    loc_text = "Locations: " + ", ".join(loc.name for loc in bundle.public.locations)
+    draw_wrapped_text(surface, loc_text, fonts.get(15), PALETTE["blue_accent"], pygame.Rect(card.x + 28, card.y + 224, card.width - 56, 40))
+
+    sy = card.y + 272
+    for s in bundle.public.suspects:
+        line = f"• {s.name} ({s.role}) — Alibi: {s.public_alibi}"
+        surface.blit(fonts.get(15).render(line, True, PALETTE["text_primary"]), (card.x + 28, sy))
+        sy += 34
+
+    back = Button(pygame.Rect(48, WINDOW_HEIGHT - 74, 150, 44), "← Back", lambda: app.navigate("case_select"))
+    start = Button(
+        pygame.Rect(WINDOW_WIDTH - 280, WINDOW_HEIGHT - 74, 232, 44),
+        "Begin Investigation →",
+        app.start_new_investigation,
+        accent=True,
+        font_size=17,
+    )
+    back.draw(surface, fonts, mouse_pos)
+    start.draw(surface, fonts, mouse_pos)
+    return [back, start]
+
+
+def render_settings(app, surface: pygame.Surface, fonts: FontCache, mouse_pos: tuple[int, int]) -> list[Button]:
+    surface.fill(PALETTE["bg_navy"])
+    _draw_header(surface, fonts, "Settings & AI Configuration", "Customize AI strategy, hints, and interface options.")
+
+    card = pygame.Rect(48, 130, WINDOW_WIDTH - 96, 500)
+    draw_card(surface, card, bg_color=PALETTE["bg_charcoal"], border_color=PALETTE["border"])
+
+    buttons: list[Button] = []
+    surface.blit(fonts.get(20, bold=True).render("Detective AI Strategy (Assistant & Rival)", True, PALETTE["gold"]), (card.x + 28, card.y + 28))
+    cur_agent = app.settings["ai_agent"]
+    b_imp = Button(
+        pygame.Rect(card.x + 28, card.y + 68, 300, 46),
+        "Improved Bayesian Info-Gain AI",
+        lambda: app.update_setting("ai_agent", AIAgentType.IMPROVED.value),
+        selected=cur_agent == AIAgentType.IMPROVED.value,
+    )
+    b_base = Button(
+        pygame.Rect(card.x + 348, card.y + 68, 300, 46),
+        "Baseline Rule-Based AI",
+        lambda: app.update_setting("ai_agent", AIAgentType.BASELINE.value),
+        selected=cur_agent == AIAgentType.BASELINE.value,
+    )
+    b_imp.draw(surface, fonts, mouse_pos)
+    b_base.draw(surface, fonts, mouse_pos)
+    buttons.extend([b_imp, b_base])
+
+    surface.blit(fonts.get(20, bold=True).render("Interface Preferences", True, PALETTE["gold"]), (card.x + 28, card.y + 150))
+    hints_on = bool(app.settings.get("show_ai_hints", True))
+    b_hints = Button(
+        pygame.Rect(card.x + 28, card.y + 190, 300, 46),
+        f"AI Reasoning Hints: {'ON' if hints_on else 'OFF'}",
+        lambda: app.update_setting("show_ai_hints", not hints_on),
+        selected=hints_on,
+    )
+    b_hints.draw(surface, fonts, mouse_pos)
+    buttons.append(b_hints)
+
+    sfx_on = bool(app.settings.get("sound_effects", True))
+    b_sfx = Button(
+        pygame.Rect(card.x + 348, card.y + 190, 300, 46),
+        f"UI Feedback Chimes: {'ON' if sfx_on else 'OFF'}",
+        lambda: app.update_setting("sound_effects", not sfx_on),
+        selected=sfx_on,
+    )
+    b_sfx.draw(surface, fonts, mouse_pos)
+    buttons.append(b_sfx)
+
+    note = (
+        "Portability Note: All settings and saves are stored locally in relative ./saves/ JSON files. "
+        "No internet connection or external database is required."
+    )
+    draw_wrapped_text(surface, note, fonts.get(15), PALETTE["text_muted"], pygame.Rect(card.x + 28, card.y + 280, card.width - 56, 80))
+
+    back = Button(pygame.Rect(48, WINDOW_HEIGHT - 74, 160, 44), "← Main Menu", lambda: app.navigate("main_menu"), accent=True)
+    back.draw(surface, fonts, mouse_pos)
+    buttons.append(back)
+    return buttons
+
+
+def render_instructions(app, surface: pygame.Surface, fonts: FontCache, mouse_pos: tuple[int, int]) -> list[Button]:
+    surface.fill(PALETTE["bg_navy"])
+    _draw_header(surface, fonts, "Instructions & Investigation Guide", "How to play Mind Heist – The Perfect Crime")
+
+    card = pygame.Rect(48, 124, WINDOW_WIDTH - 96, 530)
+    draw_card(surface, card, bg_color=PALETTE["bg_charcoal"], border_color=PALETTE["border"])
+
+    guide = (
+        "1. MODE 1 — THE DETECTIVE:\n"
+        "   • Search locations to discover physical, digital, documentary, and forensic clues.\n"
+        "   • Examine clues to unlock deeper details and reliability ratings (some clues are red herrings!).\n"
+        "   • Interrogate suspects (Friendly, Press, Confront) and present discovered evidence to expose contradictions.\n"
+        "   • Review the AI Reasoning Summary and Evidence Board, then make your Final Accusation.\n\n"
+        "2. MODE 2 — THE SUSPECT:\n"
+        "   • You are assigned one of the 5 suspects (guilty or innocent). An AI Detective investigates the crime.\n"
+        "   • When questioned, choose to tell the truth, evade, conceal your secret, explain evidence, or challenge.\n"
+        "   • Survive without being accused (if guilty) or help clear your name (if innocent)!\n\n"
+        "3. MODE 3 — RIVAL INVESTIGATION:\n"
+        "   • You and a competing AI Detective investigate the same case turn-by-turn.\n"
+        "   • Neither side has access to hidden truth. Solve the case accurately before your rival does!\n\n"
+        "4. AI STRATEGIES & DIFFICULTIES:\n"
+        "   • Baseline AI uses simple additive scoring; Improved AI uses Bayesian belief updates & info gain."
+    )
+    draw_wrapped_text(
+        surface,
+        guide,
+        fonts.get(15),
+        PALETTE["text_primary"],
+        pygame.Rect(card.x + 28, card.y + 22, card.width - 56, card.height - 44),
+        line_spacing=5,
+    )
+
+    back = Button(pygame.Rect(48, WINDOW_HEIGHT - 74, 160, 44), "← Main Menu", lambda: app.navigate("main_menu"), accent=True)
+    back.draw(surface, fonts, mouse_pos)
+    return [back]
