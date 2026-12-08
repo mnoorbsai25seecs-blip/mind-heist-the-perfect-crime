@@ -1,0 +1,301 @@
+{
+  "case_id": "case_03_midnight_express",
+  "title": "Midnight Express",
+  "setting": "Karakorum Night Sleeper Train",
+  "victim_or_target": "Diplomatic Courier Briefcase (Encrypted Treaties)",
+  "crime_summary": "Aboard the 23:30 Karakorum Express, courier Hamza Tariq was sedated with fast-acting dormicum in his tea, and his handcuffed briefcase was opened without damaging the lock.",
+  "culprit_id": "s4",
+  "true_method": "Railway Safety Auditor Kamran Raza used his master emergency-hatch key to enter Compartment 4 from the service vestibule, drugged the tea thermos, and used a bump-key from his inspection kit.",
+  "true_timeline": [
+    "23:45 — Dining car closes; Hamza orders chamomile tea to Compartment 4.",
+    "00:05 — Kamran slips into the service vestibule with a master hatch key.",
+    "00:12 — Kamran doses the tea and unlocks the briefcase.",
+    "00:20 — Kamran stashes the treaty folder inside an emergency first-aid box."
+  ],
+  "solution_summary": "Inspector Kamran Raza (Railway Safety Auditor) claimed he was asleep in Car 1, but his inspection kit contained the exact bump-key profile and the dining car steward saw his uniform sleeve near Car 4 at 00:10.",
+  "locations": [
+    {
+      "id": "loc_comp4",
+      "name": "Sleeper Compartment 4",
+      "description": "Dimly lit cabin with a half-empty teacup and an unlatched briefcase.",
+      "ambient_note": "The service vestibule hatch shows fresh oil smudges.",
+      "evidence_ids": ["ev_c3_teacup", "ev_c3_briefcase"]
+    },
+    {
+      "id": "loc_dining",
+      "name": "Dining Car",
+      "description": "Empty booths and stainless-steel tea urns.",
+      "ambient_note": "The steward keeps a handwritten order ledger.",
+      "evidence_ids": ["ev_c3_ledger", "ev_c3_receipt"]
+    },
+    {
+      "id": "loc_vestibule",
+      "name": "Service Vestibule & First-Aid Locker",
+      "description": "Narrow passage between Cars 3 and 4 with emergency gear.",
+      "ambient_note": "The red seal on the first-aid box has been re-taped.",
+      "evidence_ids": ["ev_c3_firstaid", "ev_c3_bumpkey"]
+    },
+    {
+      "id": "loc_car1",
+      "name": "Car 1 Conductor Berth",
+      "description": "Staff quarters and railway inspection logs.",
+      "ambient_note": "A damp raincoat hangs over a duffel bag.",
+      "evidence_ids": ["ev_c3_keylog", "ev_c3_debt"]
+    }
+  ],
+  "evidence": [
+    {
+      "id": "ev_c3_teacup",
+      "name": "Sedated Chamomile Teacup",
+      "location_id": "loc_comp4",
+      "category": "forensic",
+      "summary": "Contains liquid dormicum added after brewing.",
+      "examination_detail": "The capsule shell dissolved cleanly; identical sedatives are carried in railway medical kits.",
+      "reliability": 0.90,
+      "relevance_weight": 0.82,
+      "implicated_suspect_ids": ["s4", "s2"],
+      "exonerated_suspect_ids": ["s1"],
+      "contradicts_claim_ids": [],
+      "is_red_herring": false
+    },
+    {
+      "id": "ev_c3_briefcase",
+      "name": "Picked Briefcase Cylinder",
+      "location_id": "loc_comp4",
+      "category": "forensic",
+      "summary": "Opened with a specialized tubular bump-key, zero scratches.",
+      "examination_detail": "Requires locksmith-grade tension wrench—not brute force.",
+      "reliability": 0.92,
+      "relevance_weight": 0.85,
+      "implicated_suspect_ids": ["s4"],
+      "exonerated_suspect_ids": ["s3", "s5"],
+      "contradicts_claim_ids": ["c3_s4_2"],
+      "is_red_herring": false
+    },
+    {
+      "id": "ev_c3_ledger",
+      "name": "Steward's Midnight Sighting",
+      "location_id": "loc_dining",
+      "category": "testimonial",
+      "summary": "Steward saw a grey safety-inspector coat pass Car 3 at 00:10.",
+      "examination_detail": "Only Kamran Raza wears the grey Railway Safety coat on this route.",
+      "reliability": 0.91,
+      "relevance_weight": 0.90,
+      "implicated_suspect_ids": ["s4"],
+      "exonerated_suspect_ids": ["s1", "s2"],
+      "contradicts_claim_ids": ["c3_s4_1"],
+      "is_red_herring": false
+    },
+    {
+      "id": "ev_c3_receipt",
+      "name": "Smuggled Watch Receipt",
+      "location_id": "loc_dining",
+      "category": "documentary",
+      "summary": "Dropped by passenger Yasir near Booth 2.",
+      "examination_detail": "Relates to customs-dodged luxury watches—unrelated to the diplomatic treaty.",
+      "reliability": 0.65,
+      "relevance_weight": 0.22,
+      "implicated_suspect_ids": ["s3"],
+      "exonerated_suspect_ids": [],
+      "contradicts_claim_ids": ["c3_s3_1"],
+      "is_red_herring": true
+    },
+    {
+      "id": "ev_c3_firstaid",
+      "name": "Re-taped First-Aid Box",
+      "location_id": "loc_vestibule",
+      "category": "physical",
+      "summary": "Contains the missing treaty folder wrapped in gauze.",
+      "examination_detail": "Dormicum blister pack is missing two capsules; Kamran signed the box inspection seal.",
+      "reliability": 0.96,
+      "relevance_weight": 0.95,
+      "implicated_suspect_ids": ["s4"],
+      "exonerated_suspect_ids": ["s5"],
+      "contradicts_claim_ids": ["c3_s4_1"],
+      "is_red_herring": false
+    },
+    {
+      "id": "ev_c3_bumpkey",
+      "name": "Tubular Bump-Key in Inspection Kit",
+      "location_id": "loc_vestibule",
+      "category": "physical",
+      "summary": "Hidden beneath a voltage meter in Kamran's kit.",
+      "examination_detail": "Brass filings match the courier briefcase cylinder.",
+      "reliability": 0.97,
+      "relevance_weight": 0.96,
+      "implicated_suspect_ids": ["s4"],
+      "exonerated_suspect_ids": ["s1", "s2", "s3"],
+      "contradicts_claim_ids": ["c3_s4_2"],
+      "is_red_herring": false
+    },
+    {
+      "id": "ev_c3_keylog",
+      "name": "Conductor Master Key Check",
+      "location_id": "loc_car1",
+      "category": "documentary",
+      "summary": "Conductor's personal key remained locked in the cab safe.",
+      "examination_detail": "Only the Auditor's duplicate emergency key was signed out.",
+      "reliability": 0.89,
+      "relevance_weight": 0.82,
+      "implicated_suspect_ids": ["s4"],
+      "exonerated_suspect_ids": ["s5"],
+      "contradicts_claim_ids": [],
+      "is_red_herring": false
+    },
+    {
+      "id": "ev_c3_debt",
+      "name": "Blackmail SMS Printout",
+      "location_id": "loc_car1",
+      "category": "documentary",
+      "summary": "Kamran was pressured to deliver 'the Car 4 folder' by dawn.",
+      "examination_detail": "Confirms premeditation and external handler.",
+      "reliability": 0.88,
+      "relevance_weight": 0.84,
+      "implicated_suspect_ids": ["s4"],
+      "exonerated_suspect_ids": [],
+      "contradicts_claim_ids": [],
+      "is_red_herring": false
+    }
+  ],
+  "suspects": [
+    {
+      "id": "s1",
+      "name": "Dr. Ayesha Khan",
+      "role": "Foreign Policy Advisor",
+      "personality": "Poised, analytical, guarded",
+      "background": "Traveling to attend a regional summit.",
+      "motive": "Opposed the draft treaty clauses.",
+      "relationships": {"s4": "Barely spoke to Kamran"},
+      "public_alibi": "Reading briefing papers in Compartment 2.",
+      "is_culprit": false,
+      "secret": "Carried an unredacted personal memo criticizing her minister.",
+      "secret_is_crime_related": false,
+      "knowledge_items": ["Heard the vestibule hatch click around 00:08."],
+      "pressure_threshold": 2,
+      "claims": [
+        {
+          "id": "c3_s1_1",
+          "topic": "alibi",
+          "claim_text": "I stayed in Compartment 2 all night; I heard the vestibule hatch around 00:08.",
+          "truthful": true,
+          "contradicted_by_evidence_id": null,
+          "reveals_if_pressed": "I didn't open my door because I assumed it was railway staff.",
+          "confront_reaction": "I have no lockpicking tools and no motive to drug a courier."
+        }
+      ]
+    },
+    {
+      "id": "s2",
+      "name": "Dr. Naveed Shah",
+      "role": "Traveling Pharmacist",
+      "personality": "Talkative, nervous, defensive",
+      "background": "Carries sample medications in his luggage.",
+      "motive": "Courier previously reported his clinic for paperwork errors.",
+      "relationships": {"s5": "Complained to the conductor about cabin heat"},
+      "public_alibi": "In Compartment 6 organizing sample cases.",
+      "is_culprit": false,
+      "secret": "Carrying expired sample vials he forgot to log.",
+      "secret_is_crime_related": false,
+      "knowledge_items": ["Knows dormicum is standard in train first-aid boxes."],
+      "pressure_threshold": 2,
+      "claims": [
+        {
+          "id": "c3_s2_1",
+          "topic": "medical",
+          "claim_text": "I don't carry liquid dormicum; check the train's own first-aid kit!",
+          "truthful": true,
+          "contradicted_by_evidence_id": null,
+          "reveals_if_pressed": "Yes, I have expired antibiotics in my bag, not sedatives!",
+          "confront_reaction": "My luggage has zero dormicum—the steward can vouch I never ordered tea."
+        }
+      ]
+    },
+    {
+      "id": "s3",
+      "name": "Yasir Butt",
+      "role": "Luxury Import Merchant",
+      "personality": "Flashy, evasive, quick-tempered",
+      "background": "Frequent sleeper-train passenger.",
+      "motive": "Despises customs inspectors and couriers.",
+      "relationships": {"s2": "Chatted in the dining car"},
+      "public_alibi": "Playing cards on his phone in Compartment 5.",
+      "is_culprit": false,
+      "secret": "Smuggling undeclared Swiss watches in his suitcase.",
+      "secret_is_crime_related": false,
+      "knowledge_items": ["Saw someone in a grey coat near the first-aid locker."],
+      "pressure_threshold": 1,
+      "claims": [
+        {
+          "id": "c3_s3_1",
+          "topic": "luggage",
+          "claim_text": "I have nothing unusual in my bag and no receipts from tonight.",
+          "truthful": false,
+          "contradicted_by_evidence_id": "ev_c3_receipt",
+          "reveals_if_pressed": "Okay, I have two undeclared watches—that's why I avoided the conductor!",
+          "confront_reaction": "Fine, I'm dodging watch duty, not stealing state treaties!"
+        }
+      ]
+    },
+    {
+      "id": "s4",
+      "name": "Inspector Kamran Raza",
+      "role": "Railway Safety Auditor",
+      "personality": "Stoic, authoritative, calculating",
+      "background": "20-year railway inspector with master hatch keys.",
+      "motive": "Blackmailed over an earlier safety cover-up.",
+      "relationships": {"s5": "Supervises the train conductor"},
+      "public_alibi": "Claims he was asleep in Car 1 from 23:40 onward.",
+      "is_culprit": true,
+      "secret": "Used his master key and bump-key to steal the treaty folder.",
+      "secret_is_crime_related": true,
+      "knowledge_items": ["Signed the first-aid seal and hid the bump-key in his kit."],
+      "pressure_threshold": 3,
+      "claims": [
+        {
+          "id": "c3_s4_1",
+          "topic": "alibi",
+          "claim_text": "I never left Car 1 after 23:40; check my berth.",
+          "truthful": false,
+          "contradicted_by_evidence_id": "ev_c3_ledger",
+          "reveals_if_pressed": "I may have stepped out to check a rattling vestibule door—routine duty.",
+          "confront_reaction": "The steward must have mistaken someone else's coat in the dark!"
+        },
+        {
+          "id": "c3_s4_2",
+          "topic": "tools",
+          "claim_text": "My inspection kit contains only electrical meters, no lock tools.",
+          "truthful": false,
+          "contradicted_by_evidence_id": "ev_c3_bumpkey",
+          "reveals_if_pressed": "Wait—how did a bump-key get into my kit? Someone planted it!",
+          "confront_reaction": "You're framing a senior auditor—prove those brass filings are mine!"
+        }
+      ]
+    },
+    {
+      "id": "s5",
+      "name": "Conductor Riaz Ahmed",
+      "role": "Senior Train Conductor",
+      "personality": "Dutiful, tired, cooperative",
+      "background": "Manages passenger manifests and car locks.",
+      "motive": "None—fears losing his pension if blamed.",
+      "relationships": {"s4": "Intimidated by Kamran"},
+      "public_alibi": "In the Car 1 cab with the locomotive radio log.",
+      "is_culprit": false,
+      "secret": "Took a 15-minute nap in the cab when he shouldn't have.",
+      "secret_is_crime_related": false,
+      "knowledge_items": ["Knows Kamran signed out the duplicate emergency hatch key."],
+      "pressure_threshold": 2,
+      "claims": [
+        {
+          "id": "c3_s5_1",
+          "topic": "keys",
+          "claim_text": "My master key stayed in the cab safe; only Inspector Kamran had a duplicate.",
+          "truthful": true,
+          "contradicted_by_evidence_id": null,
+          "reveals_if_pressed": "I dozed off for ten minutes, so I didn't see Kamran leave Car 1.",
+          "confront_reaction": "Check the safe seal—my key never moved!"
+        }
+      ]
+    }
+  ]
+}

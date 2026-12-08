@@ -1,0 +1,301 @@
+{
+  "case_id": "case_02_silent_signal",
+  "title": "Silent Signal",
+  "setting": "Apex Robotics Cleanroom — Lahore",
+  "victim_or_target": "NeuroSync-X Prototype Neural Chip",
+  "crime_summary": "During an overnight firmware stress test, the sole NeuroSync-X prototype chip was extracted from Bay 3 while the cleanroom Faraday lock was spoofed.",
+  "culprit_id": "s2",
+  "true_method": "Dr. Tariq Mahmood cloned a junior engineer's keycard, disabled the Faraday telemetry beacon using an undocumented UART debug port, and concealed the chip inside a shielded ESD thermos.",
+  "true_timeline": [
+    "01:10 — Night shift logs out for scheduled cafeteria break.",
+    "01:18 — Tariq enters Bay 3 using a cloned debug credential.",
+    "01:22 — Faraday beacon is silenced via UART command.",
+    "01:27 — Prototype extracted; Tariq returns to his office before 01:35."
+  ],
+  "solution_summary": "Dr. Tariq Mahmood (Firmware Lead) had exclusive knowledge of the undocumented UART kill-switch and secretly negotiated a buyout with a rival lab. His alibi of sleeping in his office is contradicted by the UART serial timestamp and Faraday shield residue.",
+  "locations": [
+    {
+      "id": "loc_bay3",
+      "name": "Cleanroom Bay 3",
+      "description": "Sterile robotics testbench with laminar airflow and RF shielding.",
+      "ambient_note": "The prototype socket is cleanly unlatched with zero scorch marks.",
+      "evidence_ids": ["ev_c2_uart", "ev_c2_socket"]
+    },
+    {
+      "id": "loc_server",
+      "name": "Telemetry Server Closet",
+      "description": "Racks logging keycard swipes and Faraday cage integrity.",
+      "ambient_note": "One rack fan is running at full RPM.",
+      "evidence_ids": ["ev_c2_rflog", "ev_c2_badge"]
+    },
+    {
+      "id": "loc_office",
+      "name": "Firmware Lead Office",
+      "description": "Dual-monitor desk cluttered with oscilloscope probes and coffee mugs.",
+      "ambient_note": "A metallic ESD-safe thermos sits near the printer.",
+      "evidence_ids": ["ev_c2_thermos", "ev_c2_offer"]
+    },
+    {
+      "id": "loc_cafeteria",
+      "name": "Night Break Lounge",
+      "description": "Vending machines and a wall-mounted security camera.",
+      "ambient_note": "Coffee machine logs every cup dispensed.",
+      "evidence_ids": ["ev_c2_coffee", "ev_c2_stock"]
+    }
+  ],
+  "evidence": [
+    {
+      "id": "ev_c2_uart",
+      "name": "UART Debug Kill-Switch Packet",
+      "location_id": "loc_bay3",
+      "category": "digital",
+      "summary": "Beacon silenced at 01:22 using an undocumented firmware opcode.",
+      "examination_detail": "Only Dr. Tariq Mahmood authored that opcode in the repository commit history.",
+      "reliability": 0.96,
+      "relevance_weight": 0.95,
+      "implicated_suspect_ids": ["s2"],
+      "exonerated_suspect_ids": ["s1", "s3"],
+      "contradicts_claim_ids": ["c2_s2_2"],
+      "is_red_herring": false
+    },
+    {
+      "id": "ev_c2_socket",
+      "name": "Zero-Force Extraction Tool Marks",
+      "location_id": "loc_bay3",
+      "category": "forensic",
+      "summary": "Chip lifted with an exact 1.8mm ESD vacuum pen.",
+      "examination_detail": "Matches precision tools used by firmware and hardware leads, not janitorial or security staff.",
+      "reliability": 0.80,
+      "relevance_weight": 0.70,
+      "implicated_suspect_ids": ["s2", "s4"],
+      "exonerated_suspect_ids": ["s5"],
+      "contradicts_claim_ids": [],
+      "is_red_herring": false
+    },
+    {
+      "id": "ev_c2_rflog",
+      "name": "Faraday Door Override Trace",
+      "location_id": "loc_server",
+      "category": "digital",
+      "summary": "Door opened at 01:18 with a cloned credential from terminal T-02.",
+      "examination_detail": "Terminal T-02 is inside Dr. Tariq's office.",
+      "reliability": 0.93,
+      "relevance_weight": 0.90,
+      "implicated_suspect_ids": ["s2"],
+      "exonerated_suspect_ids": ["s4"],
+      "contradicts_claim_ids": ["c2_s2_1"],
+      "is_red_herring": false
+    },
+    {
+      "id": "ev_c2_badge",
+      "name": "Sana's Misplaced Spare Badge",
+      "location_id": "loc_server",
+      "category": "physical",
+      "summary": "Found near the server rack with dust on it.",
+      "examination_detail": "Timestamp shows it was deactivated 3 days ago; cannot open Bay 3.",
+      "reliability": 0.78,
+      "relevance_weight": 0.30,
+      "implicated_suspect_ids": ["s3"],
+      "exonerated_suspect_ids": ["s3"],
+      "contradicts_claim_ids": [],
+      "is_red_herring": true
+    },
+    {
+      "id": "ev_c2_thermos",
+      "name": "Shielded ESD Thermos",
+      "location_id": "loc_office",
+      "category": "physical",
+      "summary": "Lined with copper mesh capable of blocking chip RFID pings.",
+      "examination_detail": "Micro-silicone dust from Bay 3's test pad found inside the lid.",
+      "reliability": 0.95,
+      "relevance_weight": 0.93,
+      "implicated_suspect_ids": ["s2"],
+      "exonerated_suspect_ids": ["s1", "s5"],
+      "contradicts_claim_ids": ["c2_s2_1"],
+      "is_red_herring": false
+    },
+    {
+      "id": "ev_c2_offer",
+      "name": "Encrypted Rival Lab Term Sheet",
+      "location_id": "loc_office",
+      "category": "documentary",
+      "summary": "Unsigned 60M PKR signing bonus contingent on 'working neural silicon'.",
+      "examination_detail": "Recovered from Tariq's encrypted draft folder.",
+      "reliability": 0.90,
+      "relevance_weight": 0.86,
+      "implicated_suspect_ids": ["s2"],
+      "exonerated_suspect_ids": [],
+      "contradicts_claim_ids": [],
+      "is_red_herring": false
+    },
+    {
+      "id": "ev_c2_coffee",
+      "name": "Lounge Camera & Coffee Log",
+      "location_id": "loc_cafeteria",
+      "category": "testimonial",
+      "summary": "Shows Amina and Bilal in the lounge from 01:12 to 01:32.",
+      "examination_detail": "Both were on camera continuously during the entire theft window.",
+      "reliability": 0.88,
+      "relevance_weight": 0.80,
+      "implicated_suspect_ids": [],
+      "exonerated_suspect_ids": ["s1", "s4"],
+      "contradicts_claim_ids": [],
+      "is_red_herring": false
+    },
+    {
+      "id": "ev_c2_stock",
+      "name": "Personal Crypto Margin Alert",
+      "location_id": "loc_cafeteria",
+      "category": "documentary",
+      "summary": "Printed alert dropped by Usman near the vending machine.",
+      "examination_detail": "Usman lost money in crypto, but had zero physical or digital access to Bay 3.",
+      "reliability": 0.70,
+      "relevance_weight": 0.28,
+      "implicated_suspect_ids": ["s5"],
+      "exonerated_suspect_ids": [],
+      "contradicts_claim_ids": ["c2_s5_1"],
+      "is_red_herring": true
+    }
+  ],
+  "suspects": [
+    {
+      "id": "s1",
+      "name": "Amina Rehman",
+      "role": "VP of Hardware Engineering",
+      "personality": "Direct, impatient, protective of her team",
+      "background": "Co-founded the NeuroSync division.",
+      "motive": "Disagreed with the board's licensing deal.",
+      "relationships": {"s2": "Clashes with Tariq over firmware deadlines"},
+      "public_alibi": "In the Night Break Lounge with Bilal.",
+      "is_culprit": false,
+      "secret": "Planning to spin off a non-competing robotics consultancy next year.",
+      "secret_is_crime_related": false,
+      "knowledge_items": ["Knows Tariq added an undocumented UART debug mode."],
+      "pressure_threshold": 2,
+      "claims": [
+        {
+          "id": "c2_s1_1",
+          "topic": "alibi",
+          "claim_text": "Bilal and I were grabbing espresso in the lounge from 01:12 to 01:32.",
+          "truthful": true,
+          "contradicted_by_evidence_id": null,
+          "reveals_if_pressed": "Check the lounge camera! Also, Tariq insisted on working alone tonight.",
+          "confront_reaction": "The timestamped camera backs me up completely."
+        }
+      ]
+    },
+    {
+      "id": "s2",
+      "name": "Dr. Tariq Mahmood",
+      "role": "Firmware Lead",
+      "personality": "Composed, arrogant, technically evasive",
+      "background": "PhD in embedded systems; wrote the NeuroSync bootloader.",
+      "motive": "Offered 60M PKR by a rival biotech firm for the working chip.",
+      "relationships": {"s1": "Resents Amina's oversight", "s3": "Borrowed Sana's terminal earlier"},
+      "public_alibi": "Claims he was asleep on his office couch from 01:05 to 01:40.",
+      "is_culprit": true,
+      "secret": "Stole the NeuroSync-X chip using his undocumented UART kill-switch.",
+      "secret_is_crime_related": true,
+      "knowledge_items": ["Wrote the UART opcode and shielded the chip in an ESD thermos."],
+      "pressure_threshold": 3,
+      "claims": [
+        {
+          "id": "c2_s2_1",
+          "topic": "alibi",
+          "claim_text": "I never left my office between 01:05 and 01:40; my terminal was idle.",
+          "truthful": false,
+          "contradicted_by_evidence_id": "ev_c2_rflog",
+          "reveals_if_pressed": "Someone could have remote-desktopped into T-02 while I dozed off.",
+          "confront_reaction": "A terminal ping doesn't put me inside Bay 3!"
+        },
+        {
+          "id": "c2_s2_2",
+          "topic": "technical",
+          "claim_text": "There is no way to silence the Faraday beacon via software.",
+          "truthful": false,
+          "contradicted_by_evidence_id": "ev_c2_uart",
+          "reveals_if_pressed": "Wait—that debug opcode was only for factory testing, I forgot it was active!",
+          "confront_reaction": "Anyone who read my commit logs could have sent that packet!"
+        }
+      ]
+    },
+    {
+      "id": "s3",
+      "name": "Sana Iqbal",
+      "role": "Junior QA Engineer",
+      "personality": "Anxious, earnest, easily flustered",
+      "background": "Joined Apex Robotics 6 months ago.",
+      "motive": "Fears losing her probation review.",
+      "relationships": {"s2": "Looked up to Tariq as a mentor"},
+      "public_alibi": "At her QA desk reviewing crash dumps.",
+      "is_culprit": false,
+      "secret": "Lost her old spare badge three days ago and didn't report it.",
+      "secret_is_crime_related": false,
+      "knowledge_items": ["Saw Tariq carrying a silver thermos near Bay 3 at 01:28."],
+      "pressure_threshold": 1,
+      "claims": [
+        {
+          "id": "c2_s3_1",
+          "topic": "observation",
+          "claim_text": "I was at my QA desk, though I did see Dr. Tariq near Bay 3 with a thermos.",
+          "truthful": true,
+          "contradicted_by_evidence_id": null,
+          "reveals_if_pressed": "I didn't speak up earlier because I was scared about my lost spare badge!",
+          "confront_reaction": "That spare badge was deactivated days ago—it couldn't open anything!"
+        }
+      ]
+    },
+    {
+      "id": "s4",
+      "name": "Bilal Yousuf",
+      "role": "Hardware Test Lead",
+      "personality": "Laid-back, methodical, observant",
+      "background": "Maintains the cleanroom testbenches.",
+      "motive": "Wanted credit for the chip packaging design.",
+      "relationships": {"s1": "Close ally of Amina"},
+      "public_alibi": "With Amina in the Night Break Lounge.",
+      "is_culprit": false,
+      "secret": "Takes long coffee breaks and falsifies his break-timer sheet.",
+      "secret_is_crime_related": false,
+      "knowledge_items": ["Confirmed the extraction required a 1.8mm ESD vacuum pen."],
+      "pressure_threshold": 2,
+      "claims": [
+        {
+          "id": "c2_s4_1",
+          "topic": "alibi",
+          "claim_text": "I was in the lounge with Amina; the coffee machine log proves it.",
+          "truthful": true,
+          "contradicted_by_evidence_id": null,
+          "reveals_if_pressed": "Yes, we took an extra 10 minutes, but we didn't go near Bay 3.",
+          "confront_reaction": "Check the camera—I'm literally holding a latte at 01:22."
+        }
+      ]
+    },
+    {
+      "id": "s5",
+      "name": "Usman Afridi",
+      "role": "Night Security Supervisor",
+      "personality": "Gruff, defensive, proud",
+      "background": "Former military guard managing overnight facility access.",
+      "motive": "Heavy crypto trading losses.",
+      "relationships": {"s3": "Scolded Sana for messy desk logs"},
+      "public_alibi": "Patrolling the exterior perimeter gate.",
+      "is_culprit": false,
+      "secret": "Was trading crypto on his phone at the guardhouse instead of patrolling.",
+      "secret_is_crime_related": false,
+      "knowledge_items": ["Has no cleanroom clearance or firmware skills."],
+      "pressure_threshold": 2,
+      "claims": [
+        {
+          "id": "c2_s5_1",
+          "topic": "finances",
+          "claim_text": "I have no financial troubles and I was walking the perimeter.",
+          "truthful": false,
+          "contradicted_by_evidence_id": "ev_c2_stock",
+          "reveals_if_pressed": "Okay, I lost money on crypto and sat in the booth, but I can't even open Bay 3!",
+          "confront_reaction": "My crypto losses are embarrassing, not a felony! I don't even have cleanroom access."
+        }
+      ]
+    }
+  ]
+}

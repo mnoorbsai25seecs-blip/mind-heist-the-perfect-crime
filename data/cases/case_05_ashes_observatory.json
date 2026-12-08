@@ -1,0 +1,301 @@
+{
+  "case_id": "case_05_ashes_observatory",
+  "title": "Ashes of the Observatory",
+  "setting": "Margalla Ridge Observatory — Islamabad",
+  "victim_or_target": "17th-Century Brass Astrolabe Codex",
+  "crime_summary": "A localized chemical fire broke out in the East Archive Wing at 22:15 to trigger sprinklers and mask the theft of the rare Brass Astrolabe Codex.",
+  "culprit_id": "s5",
+  "true_method": "Visiting Astronomer Prof. Haroon Siddiqui rigged a delayed magnesium-glycerin igniter in the archive bin, walked out to the Dome Deck for an alibi, and hid the Codex inside his telescope counterweight tube.",
+  "true_timeline": [
+    "21:55 — Haroon places the delayed igniter in the East Archive paper bin.",
+    "22:05 — Haroon joins students on the Dome Deck to establish an alibi.",
+    "22:15 — Igniter sparks; sprinklers force evacuation of the East Wing.",
+    "22:22 — Haroon retrieves his telescope case containing the Codex."
+  ],
+  "solution_summary": "Prof. Haroon Siddiqui (Visiting Astronomer) staged a delayed chemical fire to create an alibi on the Dome Deck. Glycerin residue on his brass telescope counterweight and his forged provenance letter expose him.",
+  "locations": [
+    {
+      "id": "loc_archive",
+      "name": "East Archive Wing",
+      "description": "Charred oak shelves and water-soaked manuscript cabinets.",
+      "ambient_note": "A sweet chemical odor lingers near the metal waste bin.",
+      "evidence_ids": ["ev_c5_igniter", "ev_c5_case"]
+    },
+    {
+      "id": "loc_dome",
+      "name": "Main Telescope Dome",
+      "description": "Rotating steel dome with a 16-inch refractor and equipment crates.",
+      "ambient_note": "Haroon's counterweight tube is heavier than standard.",
+      "evidence_ids": ["ev_c5_tube", "ev_c5_guestbook"]
+    },
+    {
+      "id": "loc_lab",
+      "name": "Optics & Chemistry Prep Room",
+      "description": "Lens cleaning solvents, potassium permanganate, and glycerin bottles.",
+      "ambient_note": "One glycerin bottle is missing its dropper.",
+      "evidence_ids": ["ev_c5_glycerin", "ev_c5_grant"]
+    },
+    {
+      "id": "loc_courtyard",
+      "name": "Observatory Courtyard",
+      "description": "Pine-lined walkway and caretaker's shed.",
+      "ambient_note": "Muddy bootprints lead toward the parking turnout.",
+      "evidence_ids": ["ev_c5_letter", "ev_c5_boots"]
+    }
+  ],
+  "evidence": [
+    {
+      "id": "ev_c5_igniter",
+      "name": "Delayed Chemical Igniter Residue",
+      "location_id": "loc_archive",
+      "category": "forensic",
+      "summary": "Permanganate-glycerin reaction delays ignition by 15–20 minutes.",
+      "examination_detail": "Proves the arsonist did NOT need to be in the Archive at 22:15.",
+      "reliability": 0.94,
+      "relevance_weight": 0.92,
+      "implicated_suspect_ids": ["s5"],
+      "exonerated_suspect_ids": ["s1", "s2"],
+      "contradicts_claim_ids": ["c5_s5_1"],
+      "is_red_herring": false
+    },
+    {
+      "id": "ev_c5_case",
+      "name": "Unlocked Codex Display Case",
+      "location_id": "loc_archive",
+      "category": "physical",
+      "summary": "Opened before the fire; glass is soot-free on the inside.",
+      "examination_detail": "The Codex was removed prior to 22:15, not during the evacuation.",
+      "reliability": 0.88,
+      "relevance_weight": 0.82,
+      "implicated_suspect_ids": ["s5"],
+      "exonerated_suspect_ids": ["s3"],
+      "contradicts_claim_ids": [],
+      "is_red_herring": false
+    },
+    {
+      "id": "ev_c5_tube",
+      "name": "Hollow Telescope Counterweight Tube",
+      "location_id": "loc_dome",
+      "category": "physical",
+      "summary": "Contains the Brass Astrolabe Codex wrapped in lens cloth.",
+      "examination_detail": "Tube belongs to Prof. Haroon's personal equipment crate; glycerin smear on the cap.",
+      "reliability": 0.98,
+      "relevance_weight": 0.97,
+      "implicated_suspect_ids": ["s5"],
+      "exonerated_suspect_ids": ["s1", "s2", "s3", "s4"],
+      "contradicts_claim_ids": ["c5_s5_2"],
+      "is_red_herring": false
+    },
+    {
+      "id": "ev_c5_guestbook",
+      "name": "Dome Deck Observation Log",
+      "location_id": "loc_dome",
+      "category": "testimonial",
+      "summary": "Confirms Dr. Salma and Mariam were calibrating the spectrometer from 21:45 to 22:20.",
+      "examination_detail": "Continuous timestamped sky-frames rule out Salma and Mariam.",
+      "reliability": 0.90,
+      "relevance_weight": 0.83,
+      "implicated_suspect_ids": [],
+      "exonerated_suspect_ids": ["s1", "s3"],
+      "contradicts_claim_ids": [],
+      "is_red_herring": false
+    },
+    {
+      "id": "ev_c5_glycerin",
+      "name": "Missing Glycerin Dropper & Fingerprint",
+      "location_id": "loc_lab",
+      "category": "forensic",
+      "summary": "Found beside a lens-cleaning kit signed out to Haroon.",
+      "examination_detail": "Matches the chemical igniter in the East Archive.",
+      "reliability": 0.93,
+      "relevance_weight": 0.90,
+      "implicated_suspect_ids": ["s5"],
+      "exonerated_suspect_ids": ["s4"],
+      "contradicts_claim_ids": ["c5_s5_2"],
+      "is_red_herring": false
+    },
+    {
+      "id": "ev_c5_grant",
+      "name": "Rejected Grant Appeal Letter",
+      "location_id": "loc_lab",
+      "category": "documentary",
+      "summary": "Raza's research grant was denied last week.",
+      "examination_detail": "Explains Raza's bad mood, but he has no chemistry training or Codex access.",
+      "reliability": 0.66,
+      "relevance_weight": 0.24,
+      "implicated_suspect_ids": ["s2"],
+      "exonerated_suspect_ids": [],
+      "contradicts_claim_ids": ["c5_s2_1"],
+      "is_red_herring": true
+    },
+    {
+      "id": "ev_c5_letter",
+      "name": "Forged Provenance Certificate",
+      "location_id": "loc_courtyard",
+      "category": "documentary",
+      "summary": "Drafted on Haroon's letterhead to sell the Codex to a private collector.",
+      "examination_detail": "Establishes clear financial motive and pre-planned fencing.",
+      "reliability": 0.91,
+      "relevance_weight": 0.88,
+      "implicated_suspect_ids": ["s5"],
+      "exonerated_suspect_ids": [],
+      "contradicts_claim_ids": [],
+      "is_red_herring": false
+    },
+    {
+      "id": "ev_c5_boots",
+      "name": "Caretaker's Muddy Boots",
+      "location_id": "loc_courtyard",
+      "category": "physical",
+      "summary": "Size 10 boots near the shed.",
+      "examination_detail": "Caretaker Tariq was fixing a drainage pipe outside—unrelated to the Archive.",
+      "reliability": 0.62,
+      "relevance_weight": 0.20,
+      "implicated_suspect_ids": ["s4"],
+      "exonerated_suspect_ids": [],
+      "contradicts_claim_ids": [],
+      "is_red_herring": true
+    }
+  ],
+  "suspects": [
+    {
+      "id": "s1",
+      "name": "Dr. Salma Aziz",
+      "role": "Observatory Director",
+      "personality": "Calm, authoritative, protective of heritage",
+      "background": "Curated the Codex exhibition for ten years.",
+      "motive": "Faced budget cuts to the observatory.",
+      "relationships": {"s5": "Invited Haroon as a guest scholar"},
+      "public_alibi": "Calibrating the dome spectrometer with Mariam.",
+      "is_culprit": false,
+      "secret": "Borrowed 200k PKR from the maintenance petty cash for emergency roof repairs without board approval.",
+      "secret_is_crime_related": false,
+      "knowledge_items": ["Knows Haroon requested private archive access at 21:50."],
+      "pressure_threshold": 2,
+      "claims": [
+        {
+          "id": "c5_s1_1",
+          "topic": "alibi",
+          "claim_text": "Mariam and I were logging sky frames in the Dome from 21:45 onward.",
+          "truthful": true,
+          "contradicted_by_evidence_id": null,
+          "reveals_if_pressed": "Haroon asked for the Archive key at 21:50 to 'check star charts'.",
+          "confront_reaction": "The spectrometer timestamps prove Mariam and I never left the Dome."
+        }
+      ]
+    },
+    {
+      "id": "s2",
+      "name": "Razaullah Mir",
+      "role": "Postdoctoral Researcher",
+      "personality": "Cynical, defensive, blunt",
+      "background": "Studies historical Islamic astronomy.",
+      "motive": "Bitter over a rejected research grant.",
+      "relationships": {"s1": "Blames Salma for his grant rejection"},
+      "public_alibi": "In the dormitory lounge reading.",
+      "is_culprit": false,
+      "secret": "Copied a draft of Haroon's paper to compare citations without permission.",
+      "secret_is_crime_related": false,
+      "knowledge_items": ["Heard Haroon rummaging in the Prep Room around 21:52."],
+      "pressure_threshold": 2,
+      "claims": [
+        {
+          "id": "c5_s2_1",
+          "topic": "finances",
+          "claim_text": "My grant application was approved without issue; I have no grievances.",
+          "truthful": false,
+          "contradicted_by_evidence_id": "ev_c5_grant",
+          "reveals_if_pressed": "Fine, my grant was rejected and I'm furious, but I didn't burn the Archive!",
+          "confront_reaction": "Being rejected for a grant isn't arson—I was in the dorm lounge!"
+        }
+      ]
+    },
+    {
+      "id": "s3",
+      "name": "Mariam Noor",
+      "role": "Graduate Astronomy Fellow",
+      "personality": "Earnest, observant, anxious",
+      "background": "Assists Dr. Salma with telescope calibration.",
+      "motive": "None.",
+      "relationships": {"s1": "Loyal to Dr. Salma"},
+      "public_alibi": "With Dr. Salma in the Main Dome.",
+      "is_culprit": false,
+      "secret": "Accidentally cracked a small eyepiece lens earlier that afternoon.",
+      "secret_is_crime_related": false,
+      "knowledge_items": ["Noticed Prof. Haroon arrived on the Dome Deck out of breath at 22:05."],
+      "pressure_threshold": 1,
+      "claims": [
+        {
+          "id": "c5_s3_1",
+          "topic": "observation",
+          "claim_text": "Prof. Haroon only joined us on the Dome Deck at 22:05, ten minutes before the alarm.",
+          "truthful": true,
+          "contradicted_by_evidence_id": null,
+          "reveals_if_pressed": "He smelled faintly of chemical solvent when he walked in!",
+          "confront_reaction": "Check the sky-frame log—I was beside Dr. Salma the whole time."
+        }
+      ]
+    },
+    {
+      "id": "s4",
+      "name": "Tariq Mahmood",
+      "role": "Grounds Caretaker",
+      "personality": "Gruff, straightforward, proud",
+      "background": "Maintains the ridge road and generator shed.",
+      "motive": "None.",
+      "relationships": {"s5": "Helped carry Haroon's heavy telescope crate"},
+      "public_alibi": "Clearing a blocked drain in the courtyard.",
+      "is_culprit": false,
+      "secret": "Was smoking near the generator shed when he shouldn't.",
+      "secret_is_crime_related": false,
+      "knowledge_items": ["Noticed Haroon's counterweight tube felt oddly heavy."],
+      "pressure_threshold": 2,
+      "claims": [
+        {
+          "id": "c5_s4_1",
+          "topic": "alibi",
+          "claim_text": "I was outside in the courtyard fixing the drain; my boots are covered in mud.",
+          "truthful": true,
+          "contradicted_by_evidence_id": null,
+          "reveals_if_pressed": "I helped Haroon carry his crate—his counterweight felt twice as heavy as usual.",
+          "confront_reaction": "Mud on my boots proves I was outside in the rain, not lighting fires!"
+        }
+      ]
+    },
+    {
+      "id": "s5",
+      "name": "Prof. Haroon Siddiqui",
+      "role": "Visiting Astronomer",
+      "personality": "Eloquent, condescending, calculating",
+      "background": "Renowned collector of antique astronomical instruments.",
+      "motive": "Arranged an illicit private sale of the Codex to fund his estate.",
+      "relationships": {"s1": "Abused Salma's academic hospitality"},
+      "public_alibi": "On the Dome Deck at 22:15 when the fire started.",
+      "is_culprit": true,
+      "secret": "Used a delayed chemical igniter to create an alibi and hid the Codex in his counterweight tube.",
+      "secret_is_crime_related": true,
+      "knowledge_items": ["Prepared the permanganate-glycerin igniter at 21:55."],
+      "pressure_threshold": 3,
+      "claims": [
+        {
+          "id": "c5_s5_1",
+          "topic": "alibi",
+          "claim_text": "I was on the Dome Deck when the fire started at 22:15—I couldn't possibly have lit it!",
+          "truthful": false,
+          "contradicted_by_evidence_id": "ev_c5_igniter",
+          "reveals_if_pressed": "A delayed igniter? That's pure speculation—anyone could use chemistry!",
+          "confront_reaction": "Being on the Dome Deck at 22:15 is an airtight alibi, Inspector!"
+        },
+        {
+          "id": "c5_s5_2",
+          "topic": "equipment",
+          "claim_text": "My telescope counterweight tube is sealed solid steel and never touched glycerin.",
+          "truthful": false,
+          "contradicted_by_evidence_id": "ev_c5_tube",
+          "reveals_if_pressed": "Someone must have opened my crate in the Dome to frame me!",
+          "confront_reaction": "How dare you accuse a visiting professor of stuffing manuscripts in a counterweight!"
+        }
+      ]
+    }
+  ]
+}

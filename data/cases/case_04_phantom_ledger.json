@@ -1,0 +1,301 @@
+{
+  "case_id": "case_04_phantom_ledger",
+  "title": "The Phantom Ledger",
+  "setting": "Crescent Meridian Bank HQ — Karachi",
+  "victim_or_target": "40M PKR Treasury Settlement Reserve",
+  "crime_summary": "At 18:55 during end-of-day batch reconciliation, 40M PKR was routed through a shadow SWIFT node using a hardware HSM token and wiped from the primary ledger.",
+  "culprit_id": "s1",
+  "true_method": "Zara Qureshi split the transfer into 16 micro-batches using her Treasury reconciliation script and bridged the HSM token through a forgotten staging port in the Vault Server Annex.",
+  "true_timeline": [
+    "18:40 — Most staff leave for the evening; Zara stays to 'close reconciliation'.",
+    "18:50 — Zara plugs her personal USB-C bridge into the Vault Annex staging port.",
+    "18:55 — 16 micro-batches route 40M PKR to an offshore clearing shell.",
+    "19:02 — Zara clears local shell history, overlooking the hardware switch MAC log."
+  ],
+  "solution_summary": "Zara Qureshi (Treasury Systems Analyst) had both the reconciliation script access and an undisclosed offshore shell account. Her claim of working from Floor 4 is refuted by the Vault Annex MAC log and USB-C bridge.",
+  "locations": [
+    {
+      "id": "loc_treasury",
+      "name": "Floor 4 Treasury Desk",
+      "description": "Trading terminals and dual-screen settlement dashboards.",
+      "ambient_note": "Zara's workstation shows a freshly rebooted terminal.",
+      "evidence_ids": ["ev_c4_script", "ev_c4_memo"]
+    },
+    {
+      "id": "loc_annex",
+      "name": "Vault Server Annex",
+      "description": "Air-gapped HSM cage and network patch panels.",
+      "ambient_note": "A yellow staging patch cable hangs loosely from Port 14.",
+      "evidence_ids": ["ev_c4_maclog", "ev_c4_bridge"]
+    },
+    {
+      "id": "loc_compliance",
+      "name": "Compliance Archive Room",
+      "description": "Audit binders and physical HSM sign-out sheets.",
+      "ambient_note": "A shredder bin sits half-full near the door.",
+      "evidence_ids": ["ev_c4_hsmlog", "ev_c4_parking"]
+    },
+    {
+      "id": "loc_lobby",
+      "name": "Executive Lobby & Elevator Bank",
+      "description": "Turnstiles and elevator keycard readers.",
+      "ambient_note": "Security desk logs every evening exit.",
+      "evidence_ids": ["ev_c4_turnstile", "ev_c4_offshore"]
+    }
+  ],
+  "evidence": [
+    {
+      "id": "ev_c4_script",
+      "name": "Micro-Batch Reconciliation Script",
+      "location_id": "loc_treasury",
+      "category": "digital",
+      "summary": "Splits 40M PKR into 16 transfers just under the 3M alert threshold.",
+      "examination_detail": "Signed with Zara Qureshi's PGP developer key.",
+      "reliability": 0.95,
+      "relevance_weight": 0.94,
+      "implicated_suspect_ids": ["s1"],
+      "exonerated_suspect_ids": ["s2", "s4"],
+      "contradicts_claim_ids": ["c4_s1_2"],
+      "is_red_herring": false
+    },
+    {
+      "id": "ev_c4_memo",
+      "name": "Disgruntled Bonus Email",
+      "location_id": "loc_treasury",
+      "category": "documentary",
+      "summary": "Faisal complained bitterly about his withheld Q3 bonus.",
+      "examination_detail": "Angry email, but Faisal was on the Floor 1 turnstile camera at 18:45.",
+      "reliability": 0.68,
+      "relevance_weight": 0.25,
+      "implicated_suspect_ids": ["s3"],
+      "exonerated_suspect_ids": [],
+      "contradicts_claim_ids": ["c4_s3_1"],
+      "is_red_herring": true
+    },
+    {
+      "id": "ev_c4_maclog",
+      "name": "Switch Port 14 MAC Address Log",
+      "location_id": "loc_annex",
+      "category": "digital",
+      "summary": "Unknown USB-C Ethernet adapter connected to Port 14 at 18:50.",
+      "examination_detail": "Hardware MAC matches Zara Qureshi's registered docking adapter.",
+      "reliability": 0.97,
+      "relevance_weight": 0.96,
+      "implicated_suspect_ids": ["s1"],
+      "exonerated_suspect_ids": ["s3", "s5"],
+      "contradicts_claim_ids": ["c4_s1_1"],
+      "is_red_herring": false
+    },
+    {
+      "id": "ev_c4_bridge",
+      "name": "Discarded USB-C Bridge Adapter",
+      "location_id": "loc_annex",
+      "category": "physical",
+      "summary": "Found behind Rack B with a faint 'Z.Q.' asset sticker.",
+      "examination_detail": "Cached ARP table still holds the shadow SWIFT node IP.",
+      "reliability": 0.94,
+      "relevance_weight": 0.91,
+      "implicated_suspect_ids": ["s1"],
+      "exonerated_suspect_ids": ["s2", "s4"],
+      "contradicts_claim_ids": ["c4_s1_1"],
+      "is_red_herring": false
+    },
+    {
+      "id": "ev_c4_hsmlog",
+      "name": "HSM Token Audit Ledger",
+      "location_id": "loc_compliance",
+      "category": "documentary",
+      "summary": "Backup HSM-03 was checked out at 18:42 using Zara's counter-signature.",
+      "examination_detail": "Compliance Officer Omar was in a board briefing until 19:15.",
+      "reliability": 0.89,
+      "relevance_weight": 0.85,
+      "implicated_suspect_ids": ["s1"],
+      "exonerated_suspect_ids": ["s2"],
+      "contradicts_claim_ids": [],
+      "is_red_herring": false
+    },
+    {
+      "id": "ev_c4_parking",
+      "name": "Unpaid Garage Citation",
+      "location_id": "loc_compliance",
+      "category": "documentary",
+      "summary": "Hina's car was photographed leaving the garage at 18:48.",
+      "examination_detail": "Proves Hina had already exited the building before the 18:55 transfer.",
+      "reliability": 0.86,
+      "relevance_weight": 0.78,
+      "implicated_suspect_ids": [],
+      "exonerated_suspect_ids": ["s4"],
+      "contradicts_claim_ids": [],
+      "is_red_herring": false
+    },
+    {
+      "id": "ev_c4_turnstile",
+      "name": "Lobby Turnstile & Camera Log",
+      "location_id": "loc_lobby",
+      "category": "digital",
+      "summary": "Faisal exited at 18:45; Zara remained inside until 19:10.",
+      "examination_detail": "Confirms Faisal and Hina left before 18:55.",
+      "reliability": 0.92,
+      "relevance_weight": 0.86,
+      "implicated_suspect_ids": ["s1"],
+      "exonerated_suspect_ids": ["s3", "s4"],
+      "contradicts_claim_ids": [],
+      "is_red_herring": false
+    },
+    {
+      "id": "ev_c4_offshore",
+      "name": "Offshore Shell KYC Draft",
+      "location_id": "loc_lobby",
+      "category": "documentary",
+      "summary": "Courier receipt for an offshore company formation in Zara's name.",
+      "examination_detail": "Matches the receiving SWIFT account's beneficial owner.",
+      "reliability": 0.91,
+      "relevance_weight": 0.88,
+      "implicated_suspect_ids": ["s1"],
+      "exonerated_suspect_ids": [],
+      "contradicts_claim_ids": [],
+      "is_red_herring": false
+    }
+  ],
+  "suspects": [
+    {
+      "id": "s1",
+      "name": "Zara Qureshi",
+      "role": "Treasury Systems Analyst",
+      "personality": "Sharp, composed, defensive under technical scrutiny",
+      "background": "Maintains the bank's daily SWIFT reconciliation scripts.",
+      "motive": "Secretly indebted from failed real-estate speculation.",
+      "relationships": {"s2": "Reports audit metrics to Omar"},
+      "public_alibi": "Claims she stayed at her Floor 4 desk the entire evening.",
+      "is_culprit": true,
+      "secret": "Routed 40M PKR through Port 14 to an offshore shell she registered.",
+      "secret_is_crime_related": true,
+      "knowledge_items": ["Knows the 3M PKR alert threshold and staging port IP."],
+      "pressure_threshold": 3,
+      "claims": [
+        {
+          "id": "c4_s1_1",
+          "topic": "alibi",
+          "claim_text": "I never went down to the Vault Server Annex; I stayed on Floor 4.",
+          "truthful": false,
+          "contradicted_by_evidence_id": "ev_c4_maclog",
+          "reveals_if_pressed": "Maybe someone borrowed my USB-C adapter from my desk!",
+          "confront_reaction": "A MAC address can be spoofed—you can't pin Port 14 on me!"
+        },
+        {
+          "id": "c4_s1_2",
+          "topic": "technical",
+          "claim_text": "I have never written a script that splits transfers below 3M PKR.",
+          "truthful": false,
+          "contradicted_by_evidence_id": "ev_c4_script",
+          "reveals_if_pressed": "That was an old stress-test utility—it wasn't meant for production!",
+          "confront_reaction": "My PGP key was stored on the shared drive—anyone could have signed it!"
+        }
+      ]
+    },
+    {
+      "id": "s2",
+      "name": "Omar Farooq",
+      "role": "Chief Compliance Officer",
+      "personality": "Methodical, stern, transparent",
+      "background": "Oversees HSM custody and regulatory audits.",
+      "motive": "Under pressure from regulators over last year's audit.",
+      "relationships": {"s1": "Trusted Zara with reconciliation"},
+      "public_alibi": "In the 10th-floor boardroom until 19:15.",
+      "is_culprit": false,
+      "secret": "Delayed reporting a minor compliance typo last week.",
+      "secret_is_crime_related": false,
+      "knowledge_items": ["Board minutes confirm his continuous attendance until 19:15."],
+      "pressure_threshold": 2,
+      "claims": [
+        {
+          "id": "c4_s2_1",
+          "topic": "alibi",
+          "claim_text": "I was in the boardroom with five directors until 19:15.",
+          "truthful": true,
+          "contradicted_by_evidence_id": null,
+          "reveals_if_pressed": "Zara had counter-signature authority for backup HSM-03.",
+          "confront_reaction": "Ask any of the five directors—I never left the boardroom."
+        }
+      ]
+    },
+    {
+      "id": "s3",
+      "name": "Faisal Mehmood",
+      "role": "Senior FX Trader",
+      "personality": "Loud, defensive, impatient",
+      "background": "Top revenue trader whose Q3 bonus was frozen.",
+      "motive": "Furious over withheld bonus.",
+      "relationships": {"s4": "Argues with Hina over risk limits"},
+      "public_alibi": "Left the building at 18:45.",
+      "is_culprit": false,
+      "secret": "Sent an angry resignation threat email to HR before leaving.",
+      "secret_is_crime_related": false,
+      "knowledge_items": ["Turnstile log proves he exited at 18:45."],
+      "pressure_threshold": 2,
+      "claims": [
+        {
+          "id": "c4_s3_1",
+          "topic": "attitude",
+          "claim_text": "I have zero grievances with management and left quietly at 18:45.",
+          "truthful": false,
+          "contradicted_by_evidence_id": "ev_c4_memo",
+          "reveals_if_pressed": "Alright, I wrote a furious email about my bonus, but I was already out the door at 18:45!",
+          "confront_reaction": "Being angry about a bonus doesn't mean I hacked SWIFT from my car!"
+        }
+      ]
+    },
+    {
+      "id": "s4",
+      "name": "Hina Javed",
+      "role": "Network Security Lead",
+      "personality": "Cynical, precise, blunt",
+      "background": "Manages firewall rules and switch logs.",
+      "motive": "Frustrated by budget denials for Port 14 hardware locks.",
+      "relationships": {"s3": "Clashes with Faisal"},
+      "public_alibi": "Drove out of the parking garage at 18:48.",
+      "is_culprit": false,
+      "secret": "Disabled a noisy non-critical alert on Port 14 last month.",
+      "secret_is_crime_related": false,
+      "knowledge_items": ["Knows Port 14 MAC logs cannot be wiped from the switch."],
+      "pressure_threshold": 2,
+      "claims": [
+        {
+          "id": "c4_s4_1",
+          "topic": "alibi",
+          "claim_text": "My car cleared the garage gate at 18:48—check the parking camera.",
+          "truthful": true,
+          "contradicted_by_evidence_id": null,
+          "reveals_if_pressed": "Yes, I muted a noisy port alert weeks ago, which Zara clearly exploited.",
+          "confront_reaction": "I'm the one who gave you the switch MAC log—why would I incriminate myself?"
+        }
+      ]
+    },
+    {
+      "id": "s5",
+      "name": "Saadullah Khan",
+      "role": "Night Vault Guard",
+      "personality": "Quiet, nervous, literal",
+      "background": "Guards the lobby and server annex doors.",
+      "motive": "Needs overtime pay for family medical bills.",
+      "relationships": {"s1": "Let Zara stay late for reconciliation"},
+      "public_alibi": "Stationed at the Lobby Desk.",
+      "is_culprit": false,
+      "secret": "Let Zara borrow a service elevator key without logging it.",
+      "secret_is_crime_related": false,
+      "knowledge_items": ["Saw Zara carry a laptop bag toward the Annex around 18:48."],
+      "pressure_threshold": 1,
+      "claims": [
+        {
+          "id": "c4_s5_1",
+          "topic": "observation",
+          "claim_text": "I stayed at the lobby desk; Zara was the only analyst still inside after 18:50.",
+          "truthful": true,
+          "contradicted_by_evidence_id": null,
+          "reveals_if_pressed": "I lent her the service elevator key because she said it was urgent—I'm sorry!",
+          "confront_reaction": "I don't even have a computer login—I just watch the lobby doors!"
+        }
+      ]
+    }
+  ]
+}

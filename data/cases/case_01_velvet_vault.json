@@ -1,0 +1,311 @@
+{
+  "case_id": "case_01_velvet_vault",
+  "title": "The Velvet Vault",
+  "setting": "Heritage Museum Gala — Islamabad",
+  "victim_or_target": "The Crescent Star Diamond (insured at $4.2M)",
+  "crime_summary": "During a 4-minute power flicker at 21:40, the Crescent Star Diamond vanished from its biometric glass case in the Velvet Vault. No exterior alarms tripped, indicating an insider bypassed the relay.",
+  "culprit_id": "s3",
+  "true_method": "Nadia Vance used her maintenance override token at 21:38 to loop the vault camera feed, triggered a localized breaker trip at 21:40, and hid the diamond inside a hollowed calibration toolcase.",
+  "true_timeline": [
+    "21:25 — Guests gather in the Atrium for the curator's speech.",
+    "21:36 — Nadia slips into the Control Room using her master RFID badge.",
+    "21:38 — Nadia injects a 4-minute static frame loop into Vault Camera 2.",
+    "21:40 — Localized breaker trip dims the Velvet Vault; Nadia extracts the diamond.",
+    "21:44 — Power restores; Tariq is spotted near the Atrium terrace smoking."
+  ],
+  "solution_summary": "Nadia Vance (Lead Security Architect) had both the technical access and financial desperation from hidden gambling debts. Her claim of being in the Atrium at 21:38 is directly refuted by the Control Room RFID log and the calibration case residue.",
+  "locations": [
+    {
+      "id": "loc_vault",
+      "name": "Velvet Vault",
+      "description": "The central exhibition hall housing the shattered biometric pedestal.",
+      "ambient_note": "Ozone scent lingers near the floor-level power conduit.",
+      "evidence_ids": ["ev_1_pedestal", "ev_2_glove_fiber"]
+    },
+    {
+      "id": "loc_control",
+      "name": "Security Control Room",
+      "description": "Banks of CCTV monitors and the RFID access terminal.",
+      "ambient_note": "One terminal still shows an unclosed diagnostic shell.",
+      "evidence_ids": ["ev_3_rfid_log", "ev_4_loop_script"]
+    },
+    {
+      "id": "loc_atrium",
+      "name": "Gala Atrium & Terrace",
+      "description": "Champagne tables and tall glass doors leading to the garden.",
+      "ambient_note": "Catering staff remember guests stepping out for air.",
+      "evidence_ids": ["ev_5_receipt", "ev_6_cigar_ash"]
+    },
+    {
+      "id": "loc_workshop",
+      "name": "Maintenance Workshop",
+      "description": "Locked storage for museum sensor tools and calibration kits.",
+      "ambient_note": "A heavy aluminum toolcase sits slightly out of alignment.",
+      "evidence_ids": ["ev_7_toolcase", "ev_8_debt_notice"]
+    }
+  ],
+  "evidence": [
+    {
+      "id": "ev_1_pedestal",
+      "name": "Bypassed Biometric Relay",
+      "location_id": "loc_vault",
+      "category": "forensic",
+      "summary": "The pedestal lock was opened via diagnostic port, not forced.",
+      "examination_detail": "Diagnostic logs show a firmware key issued only to Security Architects (Nadia Vance) and the Chief Curator.",
+      "reliability": 0.92,
+      "relevance_weight": 0.88,
+      "implicated_suspect_ids": ["s3", "s1"],
+      "exonerated_suspect_ids": ["s4"],
+      "contradicts_claim_ids": ["c_s3_2"],
+      "is_red_herring": false
+    },
+    {
+      "id": "ev_2_glove_fiber",
+      "name": "Synthetic Carbon Fiber Thread",
+      "location_id": "loc_vault",
+      "category": "physical",
+      "summary": "A dark conductive thread caught on the pedestal hinge.",
+      "examination_detail": "Matches anti-static technician gloves stored in the Maintenance Workshop, not evening wear.",
+      "reliability": 0.82,
+      "relevance_weight": 0.72,
+      "implicated_suspect_ids": ["s3", "s5"],
+      "exonerated_suspect_ids": ["s2"],
+      "contradicts_claim_ids": [],
+      "is_red_herring": false
+    },
+    {
+      "id": "ev_3_rfid_log",
+      "name": "Control Room RFID Log",
+      "location_id": "loc_control",
+      "category": "digital",
+      "summary": "Badge #04 entered the Security Control Room at 21:36.",
+      "examination_detail": "Badge #04 belongs to Nadia Vance. She claimed she never left the Gala Atrium between 21:20 and 21:45.",
+      "reliability": 0.96,
+      "relevance_weight": 0.95,
+      "implicated_suspect_ids": ["s3"],
+      "exonerated_suspect_ids": ["s1", "s2"],
+      "contradicts_claim_ids": ["c_s3_1"],
+      "is_red_herring": false
+    },
+    {
+      "id": "ev_4_loop_script",
+      "name": "Camera Loop Diagnostic Script",
+      "location_id": "loc_control",
+      "category": "digital",
+      "summary": "A Python script froze Vault Camera 2 from 21:38 to 21:42.",
+      "examination_detail": "Compiled with Nadia's local workstation signature; Tariq's badge was never used in Control.",
+      "reliability": 0.94,
+      "relevance_weight": 0.91,
+      "implicated_suspect_ids": ["s3"],
+      "exonerated_suspect_ids": ["s2", "s5"],
+      "contradicts_claim_ids": ["c_s3_2"],
+      "is_red_herring": false
+    },
+    {
+      "id": "ev_5_receipt",
+      "name": "Auction House Appraisal Slip",
+      "location_id": "loc_atrium",
+      "category": "documentary",
+      "summary": "A crumpled slip in Dr. Imran's coat pocket.",
+      "examination_detail": "Dated last month for a minor Ming vase—unrelated to the diamond, though Imran hid it to avoid tax scrutiny.",
+      "reliability": 0.65,
+      "relevance_weight": 0.25,
+      "implicated_suspect_ids": ["s1"],
+      "exonerated_suspect_ids": [],
+      "contradicts_claim_ids": ["c_s1_2"],
+      "is_red_herring": true
+    },
+    {
+      "id": "ev_6_cigar_ash",
+      "name": "Terrace Cigar Ash & Waiter Note",
+      "location_id": "loc_atrium",
+      "category": "testimonial",
+      "summary": "Waiter confirms Tariq Malik was on the terrace from 21:35 to 21:43.",
+      "examination_detail": "Independent catering timestamp places Tariq outside the building during the entire blackout.",
+      "reliability": 0.85,
+      "relevance_weight": 0.78,
+      "implicated_suspect_ids": [],
+      "exonerated_suspect_ids": ["s2"],
+      "contradicts_claim_ids": ["c_s2_1"],
+      "is_red_herring": false
+    },
+    {
+      "id": "ev_7_toolcase",
+      "name": "Hollowed Calibration Toolcase",
+      "location_id": "loc_workshop",
+      "category": "physical",
+      "summary": "Velvet-lined foam cut into the shape of a cushion-cut gem.",
+      "examination_detail": "Trace diamond dust and Nadia's thumbprint found on the inner latch.",
+      "reliability": 0.97,
+      "relevance_weight": 0.96,
+      "implicated_suspect_ids": ["s3"],
+      "exonerated_suspect_ids": ["s4", "s5"],
+      "contradicts_claim_ids": ["c_s3_1"],
+      "is_red_herring": false
+    },
+    {
+      "id": "ev_8_debt_notice",
+      "name": "Encrypted Creditor Demand",
+      "location_id": "loc_workshop",
+      "category": "documentary",
+      "summary": "Final 48-hour demand for 12M PKR addressed to 'N.V.'",
+      "examination_detail": "Linked to Nadia Vance's personal account; explains urgent financial motive.",
+      "reliability": 0.89,
+      "relevance_weight": 0.84,
+      "implicated_suspect_ids": ["s3"],
+      "exonerated_suspect_ids": [],
+      "contradicts_claim_ids": [],
+      "is_red_herring": false
+    }
+  ],
+  "suspects": [
+    {
+      "id": "s1",
+      "name": "Dr. Imran Qazi",
+      "role": "Chief Museum Curator",
+      "personality": "Formal, defensive, image-conscious",
+      "background": "20 years curating national heritage collections; oversees insurance valuations.",
+      "motive": "Museum budget cuts threatened his flagship exhibition.",
+      "relationships": {"s3": "Hired Nadia for the gala upgrade", "s4": "Distrusts Bilal's sharp journalism"},
+      "public_alibi": "Delivering the keynote speech in the Atrium from 21:25 to 21:45.",
+      "is_culprit": false,
+      "secret": "Quietly sold a personal antique vase to cover his daughter's tuition without declaring it.",
+      "secret_is_crime_related": false,
+      "knowledge_items": ["Saw Nadia slip toward the staff corridor at 21:34.", "Knows the pedestal uses a two-key diagnostic override."],
+      "pressure_threshold": 2,
+      "claims": [
+        {
+          "id": "c_s1_1",
+          "topic": "alibi",
+          "claim_text": "I stood at the Atrium podium the entire time; thirty guests watched me.",
+          "truthful": true,
+          "contradicted_by_evidence_id": null,
+          "reveals_if_pressed": "Actually, I did see Nadia slip toward the service hall right before the lights flickered.",
+          "confront_reaction": "Check the gala footage if you doubt me—I never left the podium!"
+        },
+        {
+          "id": "c_s1_2",
+          "topic": "finances",
+          "claim_text": "I have no private dealings with auction houses whatsoever.",
+          "truthful": false,
+          "contradicted_by_evidence_id": "ev_5_receipt",
+          "reveals_if_pressed": "Fine, I appraised a family vase—it has nothing to do with the diamond!",
+          "confront_reaction": "That appraisal slip is for my personal porcelain, not museum property!"
+        }
+      ]
+    },
+    {
+      "id": "s2",
+      "name": "Tariq Malik",
+      "role": "Private Gem Collector",
+      "personality": "Charismatic, evasive, sarcastic",
+      "background": "Once bid on the Crescent Star Diamond and lost to the museum trust.",
+      "motive": "Long-standing obsession with owning the Crescent Star Diamond.",
+      "relationships": {"s1": "Rival at auctions", "s5": "Owes Farah money from a joint venture"},
+      "public_alibi": "Claims he was admiring paintings in the East Corridor.",
+      "is_culprit": false,
+      "secret": "Was actually outside on the terrace smoking an illegal Cuban cigar and taking a private call.",
+      "secret_is_crime_related": false,
+      "knowledge_items": ["Heard a sharp relay click from the Control Room side at 21:39."],
+      "pressure_threshold": 2,
+      "claims": [
+        {
+          "id": "c_s2_1",
+          "topic": "alibi",
+          "claim_text": "I was strolling through the East Corridor alone during the blackout.",
+          "truthful": false,
+          "contradicted_by_evidence_id": "ev_6_cigar_ash",
+          "reveals_if_pressed": "Alright, I was on the terrace smoking—hardly a crime!",
+          "confront_reaction": "Fine! The waiter caught me sneaking a cigar on the terrace, which proves I wasn't in the Vault!"
+        }
+      ]
+    },
+    {
+      "id": "s3",
+      "name": "Nadia Vance",
+      "role": "Lead Security Architect",
+      "personality": "Calm, analytical, calculating",
+      "background": "Designed the Velvet Vault's biometric pedestal and camera network.",
+      "motive": "Facing 12M PKR in secret gambling debts due within 48 hours.",
+      "relationships": {"s1": "Reports to Dr. Imran", "s5": "Frequently borrows workshop tools from Farah"},
+      "public_alibi": "Claims she stayed near the Atrium bar monitoring her tablet.",
+      "is_culprit": true,
+      "secret": "Orchestrated the 4-minute camera loop and breaker trip to steal the diamond.",
+      "secret_is_crime_related": true,
+      "knowledge_items": ["Knows every blind spot and diagnostic key in the Velvet Vault."],
+      "pressure_threshold": 3,
+      "claims": [
+        {
+          "id": "c_s3_1",
+          "topic": "alibi",
+          "claim_text": "I never entered the Security Control Room or Workshop after 21:00.",
+          "truthful": false,
+          "contradicted_by_evidence_id": "ev_3_rfid_log",
+          "reveals_if_pressed": "My badge might have been cloned, or maybe I stepped in briefly—I don't recall exact minutes.",
+          "confront_reaction": "You're reading too much into an RFID ping—anyone could have shadowed my badge!"
+        },
+        {
+          "id": "c_s3_2",
+          "topic": "technical",
+          "claim_text": "The camera freeze was caused by a random power surge, not a script.",
+          "truthful": false,
+          "contradicted_by_evidence_id": "ev_4_loop_script",
+          "reveals_if_pressed": "Even if a diagnostic script ran, someone else must have triggered it remotely.",
+          "confront_reaction": "That script was a stress-test leftover... you can't prove I ran it during the gala!"
+        }
+      ]
+    },
+    {
+      "id": "s4",
+      "name": "Bilal Dar",
+      "role": "Investigative Journalist",
+      "personality": "Brash, observant, impatient",
+      "background": "Invited to cover the gala; secretly investigating museum donor funds.",
+      "motive": "Wants a career-making scoop on lax museum security.",
+      "relationships": {"s1": "Adversarial", "s2": "Interviewed Tariq earlier"},
+      "public_alibi": "Taking photos near the Atrium mezzanine.",
+      "is_culprit": false,
+      "secret": "Sneaked a telephoto lens to photograph donor name badges for an exposé.",
+      "secret_is_crime_related": false,
+      "knowledge_items": ["Noticed the Control Room door swing shut at 21:36."],
+      "pressure_threshold": 1,
+      "claims": [
+        {
+          "id": "c_s4_1",
+          "topic": "observation",
+          "claim_text": "I stayed on the mezzanine snapping photos; I saw someone in a dark blazer head toward Control at 21:36.",
+          "truthful": true,
+          "contradicted_by_evidence_id": null,
+          "reveals_if_pressed": "Look at my camera timestamps—I have zero reason to steal a diamond I can't fence.",
+          "confront_reaction": "Check my memory card if you want! I'm a journalist, not a cat burglar."
+        }
+      ]
+    },
+    {
+      "id": "s5",
+      "name": "Farah Gillani",
+      "role": "Senior Restoration Technician",
+      "personality": "Nervous, detail-oriented, protective",
+      "background": "Maintains display lighting and climate-controlled pedestals.",
+      "motive": "Was passed over for Head of Conservation.",
+      "relationships": {"s3": "Shares workshop access with Nadia", "s2": "Owed money by Tariq"},
+      "public_alibi": "In the basement HVAC room checking humidity gauges.",
+      "is_culprit": false,
+      "secret": "Accidentally scratched a display frame earlier and hid the repair log.",
+      "secret_is_crime_related": false,
+      "knowledge_items": ["Her spare anti-static gloves went missing from the Workshop at 21:15."],
+      "pressure_threshold": 2,
+      "claims": [
+        {
+          "id": "c_s5_1",
+          "topic": "workshop",
+          "claim_text": "I was in the basement HVAC room; my spare gloves were missing from the bench earlier.",
+          "truthful": true,
+          "contradicted_by_evidence_id": null,
+          "reveals_if_pressed": "I didn't report the missing gloves because I thought I misplaced them!",
+          "confront_reaction": "Those carbon threads are from my missing pair—Nadia borrowed my bench key!"
+        }
+      ]
+    }
+  ]
+}
