@@ -1,30 +1,55 @@
-"""Improved Detective AI using Bayesian belief updates, reliability weighting, and info-gain search."""
+"""Improved Detective AI using Bayesian belief updates, Q-learning policy, and grounded explanations."""
 
 from __future__ import annotations
 
 import math
 
 from mindheist.ai.detective_base import BaseDetectiveAI, PlannedAction
-from mindheist.config import QuestionStyle
+from mindheist.ai.learning import (
+    LearningMemory,
+    encode_observation_state,
+    load_learning_memory,
+)
+from mindheist.config import Difficulty, QuestionStyle
 from mindheist.models import DetectiveBeliefState, DetectiveObservation
 
 
 class ImprovedDetectiveAI(BaseDetectiveAI):
-    """Probabilistic & strategic Detective AI.
+    """Probabilistic & RL-enhanced Detective AI.
 
-    Key AI concepts:
-    1. Bayesian log-likelihood posterior over suspects weighted by evidence reliability & relevance.
-    2. Explicit distinction between examined forensic proof and red herrings / unrelated secrets.
-    3. Contradiction detection & corroboration requirements to prevent premature accusations.
-    4. Expected Information Gain (entropy reduction) for choosing locations, examinations,
-       evidence presentations, and adaptive interrogation styles.
+    Combines:
+    1. Bayesian log-likelihood posterior weighted by evidence reliability & relevance.
+    2. Persistent Tabular Q-Learning policy scaled by difficulty level.
+    3. Grounded natural-language explanations distinguishing facts, suspicions,
+       inferences, uncertainty, and learned experience.
     """
 
-    name = "Improved Bayesian Info-Gain AI"
+    name = "Improved Bayesian + RL AI"
+
+    def __init__(
+        self,
+        difficulty: Difficulty = Difficulty.MEDIUM,
+        seed: int = 42,
+        memory: LearningMemory | None = None,
+        explore_eps: float = 0.0,
+    ) -> None:
+        super().__init__(difficulty=difficulty, seed=seed)
+        self.memory: LearningMemory = memory if memory is not None else load_learning_memory()
+        self.explore_eps = explore_eps
+        self.last_action_key: str | None = None
+
+    def _q_blend_weight(self) -> float:
+        if self.memory.total_episodes == 0 and self.memory.total_player_games == 0:
+            return 0.0
+        if self.difficulty == Difficulty.EASY:
+            return 0.15
+        if self.difficulty == Difficulty.MEDIUM:
+            return 0.60
+        return 1.00
 
     def evaluate_beliefs(self, obs: DetectiveObservation) -> DetectiveBeliefState:
         suspects = obs.case.suspects
-        # Uniform prior log-odds
+        name_by_id = {s.id: s.name for s in suspects}
         log_beliefs: dict[str, float] = {s.id: 0.0 for s in suspects}
         reasons: list[str] = []
 
@@ -32,15 +57,15 @@ class ImprovedDetectiveAI(BaseDetectiveAI):
             ev = obs.case.evidence_catalog[eid]
             examined = eid in obs.examined_evidence
 
-            # Base reliability & relevance weighting scaled by difficulty profile
             rel_factor = (
                 (1.0 - self.profile.reliability_weighting) * 0.65
                 + self.profile.reliability_weighting * (ev.reliability * ev.relevance_weight)
             )
-            # If examined and identified as low-relevance / red herring, heavily discount it
             if examined and (ev.is_red_herring or ev.relevance_weight < 0.35):
                 rel_factor *= 0.15
-                reasons.append(f"Discounted low-relevance lead: {ev.name}")
+                reasons.append(
+                    f"[Inference] Examined '{ev.name}' and discounted it as low-relevance/unrelated to the core crime."
+                )
             elif examined:
                 rel_factor *= 1.35
 
@@ -49,13 +74,17 @@ class ImprovedDetectiveAI(BaseDetectiveAI):
             for sid in ev.exonerated_suspect_ids:
                 exon_weight = 1.60 * ev.reliability if examined else 0.70 * ev.reliability
                 log_beliefs[sid] -= exon_weight
+                if examined:
+                    reasons.append(
+                        f"[Fact] '{ev.name}' (reliability {ev.reliability:.0%}) supports {name_by_id.get(sid, sid)}'s alibi."
+                    )
 
             if examined and ev.implicated_suspect_ids and not ev.is_red_herring:
+                targets = ", ".join(name_by_id.get(sid, sid) for sid in ev.implicated_suspect_ids)
                 reasons.append(
-                    f"Verified {ev.category} evidence '{ev.name}' (rel {ev.reliability:.2f}) -> {', '.join(ev.implicated_suspect_ids)}"
+                    f"[Fact] Verified {ev.category} evidence '{ev.name}' (rel {ev.reliability:.0%}) implicates {targets}."
                 )
 
-        # Contradictions carry strong Bayesian likelihood shift
         contradiction_counts: dict[str, int] = {s.id: 0 for s in suspects}
         for c in obs.contradictions:
             ev = obs.case.evidence_catalog.get(c.evidence_id)
@@ -64,14 +93,19 @@ class ImprovedDetectiveAI(BaseDetectiveAI):
             log_beliefs[c.suspect_id] += weight
             if not is_rh:
                 contradiction_counts[c.suspect_id] += 1
-                reasons.append(f"Key contradiction: {c.suspect_id} refuted by {c.evidence_id}")
+                s_name = name_by_id.get(c.suspect_id, c.suspect_id)
+                ev_name = ev.name if ev else c.evidence_id
+                reasons.append(
+                    f"[Contradiction] {s_name}'s statement conflicts directly with '{ev_name}'."
+                )
 
-        # Evasion only nudges suspicion modestly (suspicious != guilty)
         for sid, ev_count in obs.suspect_evasion_flags.items():
             if ev_count > 0:
                 log_beliefs[sid] += min(0.45, 0.15 * ev_count)
+                reasons.append(
+                    f"[Suspicion] {name_by_id.get(sid, sid)} gave {ev_count} evasive response(s) (treated as behavioral cue, not proof)."
+                )
 
-        # Small noise scaled by difficulty
         if self.profile.observation_noise > 0:
             for sid in log_beliefs:
                 log_beliefs[sid] += self.rng.uniform(
@@ -79,69 +113,53 @@ class ImprovedDetectiveAI(BaseDetectiveAI):
                     self.profile.observation_noise * 0.5,
                 )
 
-        # Softmax posterior normalization
         max_lb = max(log_beliefs.values()) if log_beliefs else 0.0
         exp_b = {sid: math.exp(max(-10.0, min(10.0, v - max_lb))) for sid, v in log_beliefs.items()}
         total = sum(exp_b.values()) or 1.0
         posterior = {sid: round(val / total, 4) for sid, val in exp_b.items()}
 
-        top_id = max(posterior, key=posterior.get) if posterior else None
-        top_prob = posterior[top_id] if top_id else 0.0
+        sorted_s = sorted(posterior.items(), key=lambda kv: kv[1], reverse=True)
+        top_id = sorted_s[0][0] if sorted_s else None
+        top_prob = sorted_s[0][1] if sorted_s else 0.0
+        runner_prob = sorted_s[1][1] if len(sorted_s) > 1 else 0.0
 
-        # Entropy for info-gain awareness
         entropy = -sum(p * math.log2(max(p, 1e-9)) for p in posterior.values())
+        top_name = name_by_id.get(top_id, "None") if top_id else "None"
+        gap_note = (
+            "Uncertainty remains high between leading suspects."
+            if (top_prob - runner_prob) < 0.20
+            else f"{top_name} leads clearly by {(top_prob - runner_prob):.0%}."
+        )
+        exp_note = (
+            f" | Learned policy: {self.memory.total_episodes} episodes ({self.memory.overall_accuracy():.0%} acc)."
+            if self.memory.total_episodes > 0
+            else ""
+        )
         summary = (
-            f"Posterior favors {top_id} ({top_prob:.0%}), H={entropy:.2f} bits, "
-            f"{sum(contradiction_counts.values())} core contradiction(s)."
-            if top_id
-            else "Awaiting evidence."
+            f"[Inference] Leading suspect: {top_name} ({top_prob:.0%}), entropy {entropy:.2f} bits, "
+            f"{sum(contradiction_counts.values())} verified contradiction(s). {gap_note}{exp_note}"
         )
         return DetectiveBeliefState(
             suspicion=posterior,
             confidence=top_prob,
             top_suspect_id=top_id,
-            reasoning_steps=reasons[-6:] if reasons else ["Gathering initial physical and digital leads."],
+            reasoning_steps=reasons[-6:] if reasons else ["[Uncertainty] No verified physical or digital leads yet."],
             last_decision_summary=summary,
         )
 
     def choose_action(self, obs: DetectiveObservation) -> PlannedAction:
         beliefs = self.evaluate_beliefs(obs)
+        state_key = encode_observation_state(obs, beliefs)
+        name_by_id = {s.id: s.name for s in obs.case.suspects}
         top_id = beliefs.top_suspect_id
+        top_name = name_by_id.get(top_id, "the lead suspect") if top_id else "the lead suspect"
         examined_count = len(obs.examined_evidence)
         core_contradictions = [
-            c for c in obs.contradictions
-            if not obs.case.evidence_catalog[c.evidence_id].is_red_herring
+            c for c in obs.contradictions if not obs.case.evidence_catalog[c.evidence_id].is_red_herring
         ]
 
-        # Premature-accusation guard: require confidence + examined proof + contradiction (unless final turn)
-        ready_to_accuse = (
-            top_id is not None
-            and beliefs.confidence >= self.profile.accuse_threshold
-            and examined_count >= self.profile.min_examined_before_accuse
-            and (len(core_contradictions) >= 1 or beliefs.confidence >= 0.82)
-        )
-        if ready_to_accuse:
-            return PlannedAction(
-                "accuse",
-                target_id=top_id,
-                rationale=f"High posterior ({beliefs.confidence:.0%}) corroborated by {examined_count} examined clues.",
-            )
-
-        if obs.turn >= obs.max_turns:
-            if self.profile.allow_inconclusive and (
-                top_id is None or beliefs.confidence < max(0.45, self.profile.accuse_threshold - 0.15)
-            ):
-                return PlannedAction(
-                    "inconclusive",
-                    rationale=f"Insufficient corroborated proof ({beliefs.confidence:.0%}); avoiding false accusation.",
-                )
-            return PlannedAction(
-                "accuse",
-                target_id=top_id,
-                rationale=f"Final-turn decision on highest posterior ({beliefs.confidence:.0%}).",
-            )
-
-        # Priority 1: Examine highest-information unexamined evidence first
+        # Build legal high-level action candidates
+        candidates: dict[str, PlannedAction] = {}
         unexamined = [
             obs.case.evidence_catalog[eid]
             for eid in obs.discovered_evidence
@@ -149,13 +167,15 @@ class ImprovedDetectiveAI(BaseDetectiveAI):
         ]
         if unexamined and self.rng.random() >= self.profile.overlook_evidence_prob:
             best_ev = max(unexamined, key=lambda e: e.reliability * e.relevance_weight)
-            return PlannedAction(
+            candidates["examine_best"] = PlannedAction(
                 "examine_evidence",
                 target_id=best_ev.id,
-                rationale=f"Examining high-value {best_ev.category} clue: {best_ev.name}.",
+                rationale=(
+                    f"Examining '{best_ev.name}' ({best_ev.category}) because unexamined clues may confirm "
+                    f"reliability ({best_ev.reliability:.0%}) and separate facts from red herrings."
+                ),
             )
 
-        # Priority 2: Present contradicting or implicating examined evidence to top suspects
         ranked_suspects = sorted(obs.case.suspects, key=lambda s: beliefs.suspicion.get(s.id, 0.0), reverse=True)
         for s in ranked_suspects[:2]:
             for eid in sorted(obs.examined_evidence):
@@ -163,38 +183,143 @@ class ImprovedDetectiveAI(BaseDetectiveAI):
                 if (s.id, eid) in obs.presented_pairs or ev.is_red_herring:
                     continue
                 if s.id in ev.implicated_suspect_ids or ev.contradicts_claim_ids:
-                    return PlannedAction(
+                    candidates["present_contradict"] = PlannedAction(
                         "present_evidence",
                         target_id=s.id,
                         secondary_id=eid,
-                        rationale=f"Confronting {s.name} with verified evidence ({ev.name}).",
+                        rationale=(
+                            f"Presenting verified evidence '{ev.name}' to {s.name} to test their alibi "
+                            f"and expose potential timeline contradictions."
+                        ),
                     )
+                    break
+            if "present_contradict" in candidates:
+                break
 
-        # Priority 3: Search unsearched location with highest expected info gain
         unsearched = [loc for loc in obs.case.locations if loc.id not in obs.searched_locations]
         if unsearched:
-            # Prefer locations not yet overlapped by rival discoveries, or with technical/forensic cues
             def loc_score(loc) -> float:
                 unseen = sum(1 for eid in loc.evidence_ids if eid not in obs.discovered_evidence)
-                return unseen + (0.3 if "control" in loc.id or "server" in loc.id or "annex" in loc.id else 0.0)
+                return unseen + (0.3 if any(k in loc.id for k in ("control", "ctrl", "server", "annex")) else 0.0)
 
             best_loc = max(unsearched, key=loc_score)
-            return PlannedAction(
+            candidates["search_high_info"] = PlannedAction(
                 "search_location",
                 target_id=best_loc.id,
-                rationale=f"Targeting {best_loc.name} for maximum expected information gain.",
+                rationale=(
+                    f"Investigating {best_loc.name} because it remains unsearched and is expected to yield "
+                    f"high-information physical or digital logs."
+                ),
             )
 
-        # Priority 4: Adaptive interrogation of top uncertain suspect
         target_s = ranked_suspects[0]
-        q_count = obs.questioned_counts.get(target_s.id, 0)
-        if q_count >= 2:
-            # Shift to second suspect to cross-check alibis
-            target_s = ranked_suspects[1] if len(ranked_suspects) > 1 else target_s
-        style = QuestionStyle.CONFRONT if obs.contradictions else QuestionStyle.PRESS
-        return PlannedAction(
+        if obs.questioned_counts.get(target_s.id, 0) >= 2 and len(ranked_suspects) > 1:
+            target_s = ranked_suspects[1]
+
+        # Adapt interrogation style if player/suspects frequently evade
+        evasive_bias = self.memory.player_adaptation.get("evasive_responses", 0) > 3
+        candidates["interrogate_press"] = PlannedAction(
             "interrogate",
             target_id=target_s.id,
-            secondary_id=style.value,
-            rationale=f"Adaptive {style.value} interrogation of {target_s.name} to resolve uncertainty.",
+            secondary_id=QuestionStyle.PRESS.value,
+            rationale=(
+                f"Pressing {target_s.name}'s alibi ({target_s.public_alibi}) to uncover verifiable claims "
+                f"and resolve remaining uncertainty ({beliefs.confidence:.0%} confidence)."
+            ),
         )
+        candidates["interrogate_confront"] = PlannedAction(
+            "interrogate",
+            target_id=target_s.id,
+            secondary_id=QuestionStyle.CONFRONT.value,
+            rationale=(
+                f"Confronting {target_s.name} firmly based on {len(core_contradictions)} contradiction(s)"
+                + (" and prior evasive patterns." if evasive_bias else ".")
+            ),
+        )
+        coop_target = ranked_suspects[-1] if len(ranked_suspects) > 1 else target_s
+        candidates["interrogate_friendly"] = PlannedAction(
+            "interrogate",
+            target_id=coop_target.id,
+            secondary_id=QuestionStyle.FRIENDLY.value,
+            rationale=f"Using friendly inquiry with {coop_target.name} to gather witness observations.",
+        )
+
+        # Accusation eligibility with premature-accusation guard
+        ready_to_accuse = (
+            top_id is not None
+            and beliefs.confidence >= self.profile.accuse_threshold
+            and examined_count >= self.profile.min_examined_before_accuse
+            and (len(core_contradictions) >= 1 or beliefs.confidence >= 0.82)
+        )
+        if ready_to_accuse:
+            candidates["accuse_top"] = PlannedAction(
+                "accuse",
+                target_id=top_id,
+                rationale=(
+                    f"[Confirmed Inference] Accusing {top_name} ({beliefs.confidence:.0%} posterior) "
+                    f"supported by {examined_count} examined clues and {len(core_contradictions)} contradiction(s)."
+                ),
+            )
+
+        if obs.turn >= obs.max_turns:
+            if self.profile.allow_inconclusive and (
+                top_id is None or beliefs.confidence < max(0.45, self.profile.accuse_threshold - 0.15)
+            ):
+                self.last_action_key = "accuse_top"
+                return PlannedAction(
+                    "inconclusive",
+                    rationale=(
+                        f"[Uncertainty] Postponing accusation at final turn because {beliefs.confidence:.0%} "
+                        f"confidence does not sufficiently rule out competing suspects."
+                    ),
+                )
+            self.last_action_key = "accuse_top"
+            return PlannedAction(
+                "accuse",
+                target_id=top_id,
+                rationale=f"Final-turn decision selecting {top_name} ({beliefs.confidence:.0%} posterior).",
+            )
+
+        # Epsilon-greedy exploration during self-play training
+        legal_keys = list(candidates.keys())
+        if self.explore_eps > 0 and self.rng.random() < self.explore_eps:
+            chosen_key = self.rng.choice(legal_keys)
+            self.last_action_key = chosen_key
+            return candidates[chosen_key]
+
+        # Heuristic priority order
+        heuristic_order = [
+            "accuse_top",
+            "examine_best",
+            "present_contradict",
+            "search_high_info",
+            "interrogate_confront" if (core_contradictions or evasive_bias) else "interrogate_press",
+            "interrogate_press",
+            "interrogate_friendly",
+        ]
+        heuristic_key = next((k for k in heuristic_order if k in candidates), legal_keys[0])
+
+        # Blend with learned Q-values according to difficulty
+        blend = self._q_blend_weight()
+        if blend > 0.0 and legal_keys:
+            best_q_key, best_q_val = self.memory.best_action(state_key, legal_keys)
+            if best_q_val > 0.2 and (blend >= 0.6 or self.rng.random() < blend):
+                chosen = candidates[best_q_key]
+                self.last_action_key = best_q_key
+                st = self.memory.strategy_stats.get(best_q_key, {})
+                uses = st.get("uses", 0)
+                succ = st.get("successes", 0)
+                win_pct = f"{(succ / uses):.0%}" if uses > 0 else "N/A"
+                learned_note = (
+                    f" [Learned Policy: {self.memory.total_episodes} episodes, "
+                    f"'{best_q_key}' Q={best_q_val:.2f}, {win_pct} success]"
+                )
+                return PlannedAction(
+                    chosen.action_type,
+                    target_id=chosen.target_id,
+                    secondary_id=chosen.secondary_id,
+                    rationale=chosen.rationale + learned_note,
+                )
+
+        self.last_action_key = heuristic_key
+        return candidates[heuristic_key]

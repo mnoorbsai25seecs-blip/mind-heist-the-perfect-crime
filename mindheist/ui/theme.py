@@ -198,7 +198,15 @@ class Toast:
 class ConfirmModal:
     """Confirmation dialog before abandoning an active investigation."""
 
-    def __init__(self, title: str, body: str, on_confirm: Callable[[], None], on_cancel: Callable[[], None]) -> None:
+    def __init__(
+        self,
+        title: str,
+        body: str,
+        on_confirm: Callable[[], None],
+        on_cancel: Callable[[], None],
+        confirm_label: str = "Abandon Case",
+        cancel_label: str = "Keep Investigating",
+    ) -> None:
         self.title = title
         self.body = body
         self.on_confirm = on_confirm
@@ -207,13 +215,13 @@ class ConfirmModal:
         self.box = box
         self.btn_confirm = Button(
             pygame.Rect(box.x + 40, box.bottom - 62, 180, 40),
-            "Abandon Case",
+            confirm_label,
             on_confirm,
             danger=True,
         )
         self.btn_cancel = Button(
             pygame.Rect(box.right - 220, box.bottom - 62, 180, 40),
-            "Keep Investigating",
+            cancel_label,
             on_cancel,
             accent=True,
         )

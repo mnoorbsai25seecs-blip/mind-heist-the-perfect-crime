@@ -10,6 +10,8 @@ PACKAGE_DIR = Path(__file__).resolve().parent
 ROOT_DIR = PACKAGE_DIR.parent
 DATA_DIR = ROOT_DIR / "data"
 CASES_DIR = DATA_DIR / "cases"
+AI_MEMORY_FILE = DATA_DIR / "ai_memory.json"
+CASE_HISTORY_FILE = DATA_DIR / "case_history.json"
 SAVES_DIR = ROOT_DIR / "saves"
 SETTINGS_FILE = SAVES_DIR / "settings.json"
 

@@ -4,6 +4,9 @@ from __future__ import annotations
 
 import pygame
 
+from mindheist.ai.learning import load_learning_memory, reset_learning_memory
+from mindheist.ai.trainer import SelfPlayTrainer
+from mindheist.case_generator import generate_case
 from mindheist.case_loader import load_all_cases
 from mindheist.config import (
     AIAgentType,
@@ -32,6 +35,7 @@ from mindheist.ui.screens_menu import (
     render_mode_select,
     render_settings,
     render_splash,
+    render_training_center,
 )
 from mindheist.ui.screens_play import (
     render_ai_reasoning,
@@ -65,6 +69,7 @@ SCREEN_RENDERERS = {
     "results": render_results,
     "settings": render_settings,
     "instructions": render_instructions,
+    "training_center": render_training_center,
 }
 
 
@@ -84,6 +89,9 @@ class MindHeistApp:
 
         self.cases = load_all_cases()
         self.settings = load_settings()
+        self.memory = load_learning_memory()
+        self.trainer = SelfPlayTrainer(memory=self.memory)
+        self._proc_seed_counter = 2001
 
         self.screen = "splash"
         self.selected_mode = GameMode.DETECTIVE
@@ -119,6 +127,50 @@ class MindHeistApp:
     def select_player_suspect(self, suspect_id: str) -> None:
         self.selected_player_suspect_id = suspect_id
 
+    def generate_procedural_case(self) -> None:
+        bundle, used_seed = generate_case(seed=self._proc_seed_counter, avoid_repetition=True)
+        self._proc_seed_counter = used_seed + 1
+        if len(self.cases) > 5:
+            self.cases[-1] = bundle
+        else:
+            self.cases.append(bundle)
+        self.selected_case_index = len(self.cases) - 1
+        self.selected_player_suspect_id = bundle.public.suspects[0].id
+        self.toast.show(f"Generated Case: {bundle.public.title} (seed {used_seed})")
+
+    def toggle_ai_analysis(self) -> None:
+        if self.engine is None:
+            return
+        self.engine.ai_analysis_revealed = not self.engine.ai_analysis_revealed
+        state = "revealed" if self.engine.ai_analysis_revealed else "hidden"
+        self.toast.show(f"AI Analysis {state}.", is_warning=self.engine.ai_analysis_revealed)
+
+    def start_ai_training(self, episodes: int = 30) -> None:
+        self.trainer.start(episodes=episodes, difficulty=self.selected_difficulty)
+        self.toast.show(f"Self-play training started ({episodes} episodes)...")
+
+    def toggle_pause_training(self) -> None:
+        if self.trainer.progress.paused:
+            self.trainer.resume()
+        else:
+            self.trainer.pause()
+
+    def request_reset_learning(self) -> None:
+        self.modal = ConfirmModal(
+            "Reset Learned AI Memory?",
+            "This will erase all Q-table values and training statistics stored in ./data/ai_memory.json.",
+            on_confirm=self._confirm_reset_learning,
+            on_cancel=self._cancel_modal,
+            confirm_label="Reset Memory",
+            cancel_label="Cancel",
+        )
+
+    def _confirm_reset_learning(self) -> None:
+        self.modal = None
+        self.memory = reset_learning_memory()
+        self.trainer.memory = self.memory
+        self.toast.show("Learned AI memory reset.", is_warning=True)
+
     def update_setting(self, key: str, value) -> None:
         self.settings[key] = value
         save_settings(self.settings)
@@ -134,6 +186,7 @@ class MindHeistApp:
             agent_type=agent_type,
             player_suspect_id=self.selected_player_suspect_id,
             seed=42 + self.selected_case_index,
+            memory=self.memory,
         )
         self.selected_suspect_id = bundle.public.suspects[0].id
         self.selected_evidence_id = None
@@ -270,6 +323,8 @@ class MindHeistApp:
         while self.running:
             dt_ms = self.clock.tick(FPS)
             self.toast.update(dt_ms)
+            if self.trainer.progress.active and not self.trainer.progress.paused:
+                self.trainer.run_batch(batch_size=3)
             mouse_pos = pygame.mouse.get_pos()
 
             for event in pygame.event.get():

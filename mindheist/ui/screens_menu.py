@@ -75,16 +75,17 @@ def render_main_menu(app, surface: pygame.Surface, fonts: FontCache, mouse_pos: 
     menu_items = [
         ("New Investigation", lambda: app.navigate("mode_select"), True, False),
         ("Resume Last Saved Case", app.resume_saved_case, False, not app.has_saved_case()),
+        ("AI Training & Learning", lambda: app.navigate("training_center"), False, False),
         ("Instructions & Tutorial", lambda: app.navigate("instructions"), False, False),
         ("Settings & AI Engine", lambda: app.navigate("settings"), False, False),
         ("Quit Game", app.quit_game, False, False),
     ]
-    y = 148
+    y = 138
     for label, cb, accent, disabled in menu_items:
-        b = Button(pygame.Rect(64, y, 360, 52), label, cb, accent=accent, disabled=disabled, font_size=18)
+        b = Button(pygame.Rect(64, y, 360, 48), label, cb, accent=accent, disabled=disabled, font_size=17)
         b.draw(surface, fonts, mouse_pos)
         buttons.append(b)
-        y += 68
+        y += 60
 
     # Right panel: Project & Mode summary card
     info_rect = pygame.Rect(470, 148, WINDOW_WIDTH - 534, 460)
@@ -266,10 +267,12 @@ def render_case_select(app, surface: pygame.Surface, fonts: FontCache, mouse_pos
     )
 
     buttons: list[Button] = []
-    y = 122
+    y = 114
     for idx, bundle in enumerate(app.cases):
+        if y > 560:
+            break
         selected = app.selected_case_index == idx
-        card = pygame.Rect(48, y, 640, 102)
+        card = pygame.Rect(48, y, 640, 86)
         draw_card(
             surface,
             card,
@@ -277,17 +280,17 @@ def render_case_select(app, surface: pygame.Surface, fonts: FontCache, mouse_pos
             border_color=PALETTE["gold"] if selected else PALETTE["border"],
             border_width=2 if selected else 1,
         )
-        surface.blit(fonts.get(19, bold=True).render(f"{idx + 1}. {bundle.public.title}", True, PALETTE["gold"]), (card.x + 18, card.y + 12))
-        surface.blit(fonts.get(14).render(bundle.public.setting, True, PALETTE["blue_accent"]), (card.x + 18, card.y + 40))
+        surface.blit(fonts.get(18, bold=True).render(f"{idx + 1}. {bundle.public.title}", True, PALETTE["gold"]), (card.x + 18, card.y + 10))
+        surface.blit(fonts.get(13).render(bundle.public.setting, True, PALETTE["blue_accent"]), (card.x + 18, card.y + 34))
         draw_wrapped_text(
             surface,
             bundle.public.crime_summary,
-            fonts.get(13),
+            fonts.get(12),
             PALETTE["text_muted"],
-            pygame.Rect(card.x + 18, card.y + 62, card.width - 150, 34),
+            pygame.Rect(card.x + 18, card.y + 52, card.width - 140, 30),
         )
         btn = Button(
-            pygame.Rect(card.right - 122, card.y + 30, 104, 40),
+            pygame.Rect(card.right - 118, card.y + 24, 100, 38),
             "Selected" if selected else "Select",
             lambda i=idx: app.select_case(i),
             accent=selected,
@@ -295,7 +298,30 @@ def render_case_select(app, surface: pygame.Surface, fonts: FontCache, mouse_pos
         )
         btn.draw(surface, fonts, mouse_pos)
         buttons.append(btn)
-        y += 112
+        y += 94
+
+    # Procedural case generator button
+    b_gen = Button(
+        pygame.Rect(48, y + 4, 340, 42),
+        "Generate New Procedural Case (Anti-Repeat)",
+        app.generate_procedural_case,
+        accent=True,
+        font_size=14,
+    )
+    b_gen.draw(surface, fonts, mouse_pos)
+    buttons.append(b_gen)
+    if len(app.cases) > 5:
+        latest = app.cases[-1]
+        is_sel = app.selected_case_index == len(app.cases) - 1
+        b_latest = Button(
+            pygame.Rect(404, y + 4, 284, 42),
+            f"Generated: {latest.public.title}",
+            lambda i=len(app.cases) - 1: app.select_case(i),
+            selected=is_sel,
+            font_size=13,
+        )
+        b_latest.draw(surface, fonts, mouse_pos)
+        buttons.append(b_latest)
 
     # Right preview panel (and Suspect Role selector if Mode 2)
     bundle = app.cases[app.selected_case_index]
@@ -491,3 +517,104 @@ def render_instructions(app, surface: pygame.Surface, fonts: FontCache, mouse_po
     back = Button(pygame.Rect(48, WINDOW_HEIGHT - 74, 160, 44), "← Main Menu", lambda: app.navigate("main_menu"), accent=True)
     back.draw(surface, fonts, mouse_pos)
     return [back]
+
+
+def render_training_center(app, surface: pygame.Surface, fonts: FontCache, mouse_pos: tuple[int, int]) -> list[Button]:
+    surface.fill(PALETTE["bg_navy"])
+    _draw_header(
+        surface,
+        fonts,
+        "AI Training & Persistent Learning Center",
+        "Tabular Q-Learning + Experience Replay via Fair Self-Play Simulation",
+    )
+
+    mem = app.trainer.memory
+    prog = app.trainer.progress
+    buttons: list[Button] = []
+
+    # Left panel: Model Status & Statistics
+    left = pygame.Rect(48, 122, 620, 540)
+    draw_card(surface, left, bg_color=PALETTE["bg_charcoal"], border_color=PALETTE["border"])
+    surface.blit(fonts.get(20, bold=True).render("Persistent Model Status", True, PALETTE["gold"]), (left.x + 22, left.y + 18))
+
+    load_status = "Loaded from ./data/ai_memory.json" if mem.loaded_from_disk else ("Recovered from corrupted file" if mem.corrupted_recovered else "Initialized fresh model")
+    acc = mem.overall_accuracy()
+    stats_text = (
+        f"Model Version: {mem.model_version}   |   Status: {load_status}\n"
+        f"Self-Play Training Episodes: {mem.total_episodes}\n"
+        f"Completed Player Games Recorded: {mem.total_player_games}\n"
+        f"Overall Training Accuracy: {acc:.1%}\n"
+        f"Learned Q-Table States: {len(mem.q_table)}\n"
+        f"Last Training Session: {mem.last_trained_at}\n\n"
+        "Difficulty Performance:"
+    )
+    draw_wrapped_text(surface, stats_text, fonts.get(15), PALETTE["text_primary"], pygame.Rect(left.x + 22, left.y + 56, left.width - 44, 210), line_spacing=5)
+
+    dy = left.y + 260
+    for d_key in ("easy", "medium", "hard"):
+        ds = mem.difficulty_stats[d_key]
+        ep = int(ds["episodes"])
+        ok = int(ds["correct"])
+        pct = (ok / ep) if ep > 0 else 0.0
+        avg_a = (ds["total_actions"] / ep) if ep > 0 else 0.0
+        line = f"• {d_key.title():<7}: {ep} ep | {pct:.1%} acc | {avg_a:.1f} avg actions | {int(ds['false_acc'])} false acc"
+        surface.blit(fonts.get(14).render(line, True, PALETTE["blue_accent"]), (left.x + 22, dy))
+        dy += 28
+
+    surface.blit(fonts.get(16, bold=True).render("Top Learned Strategy Statistics:", True, PALETTE["gold"]), (left.x + 22, dy + 14))
+    sy = dy + 44
+    for act_key, st in list(mem.strategy_stats.items())[:5]:
+        u, s, f = st["uses"], st["successes"], st["failures"]
+        rate = f"{(s / u):.0%}" if u > 0 else "N/A"
+        surface.blit(fonts.get(13).render(f"• {act_key:<22} uses={u:<4} win={rate:<5} fail={f}", True, PALETTE["text_muted"]), (left.x + 22, sy))
+        sy += 24
+
+    # Right panel: Training Controls
+    right = pygame.Rect(692, 122, WINDOW_WIDTH - 740, 540)
+    draw_card(surface, right, bg_color=PALETTE["bg_charcoal"], border_color=PALETTE["gold_dim"])
+    surface.blit(fonts.get(20, bold=True).render("Self-Play Training Controls", True, PALETTE["gold"]), (right.x + 22, right.y + 18))
+
+    status_color = PALETTE["green_muted"] if prog.active and not prog.paused else PALETTE["blue_accent"]
+    draw_wrapped_text(surface, prog.last_message, fonts.get(16, bold=True), status_color, pygame.Rect(right.x + 22, right.y + 60, right.width - 44, 56))
+
+    b_start = Button(
+        pygame.Rect(right.x + 22, right.y + 130, right.width - 44, 46),
+        "Start Training (30 Self-Play Episodes)",
+        lambda: app.start_ai_training(30),
+        accent=True,
+        disabled=prog.active,
+    )
+    b_pause = Button(
+        pygame.Rect(right.x + 22, right.y + 188, (right.width - 56) // 2, 44),
+        "Resume Training" if prog.paused else "Pause Training",
+        app.toggle_pause_training,
+        disabled=not prog.active,
+    )
+    b_stop = Button(
+        pygame.Rect(right.x + 34 + (right.width - 56) // 2, right.y + 188, (right.width - 56) // 2, 44),
+        "Stop Safely",
+        app.trainer.stop,
+        disabled=not prog.active,
+    )
+    b_reset = Button(
+        pygame.Rect(right.x + 22, right.bottom - 74, right.width - 44, 46),
+        "Reset Learned AI Memory",
+        app.request_reset_learning,
+        danger=True,
+        disabled=prog.active,
+    )
+    for b in (b_start, b_pause, b_stop, b_reset):
+        b.draw(surface, fonts, mouse_pos)
+        buttons.append(b)
+
+    info_note = (
+        "Fairness Guarantee: Self-play training uses separate procedural seeds (10000+) "
+        "and never exposes hidden culprit fields during an episode. Rewards are computed only "
+        "after an episode terminates."
+    )
+    draw_wrapped_text(surface, info_note, fonts.get(14), PALETTE["text_muted"], pygame.Rect(right.x + 22, right.y + 260, right.width - 44, 150), line_spacing=5)
+
+    back = Button(pygame.Rect(48, WINDOW_HEIGHT - 74, 160, 44), "← Main Menu", lambda: app.navigate("main_menu"))
+    back.draw(surface, fonts, mouse_pos)
+    buttons.append(back)
+    return buttons

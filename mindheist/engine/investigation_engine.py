@@ -9,6 +9,7 @@ from typing import Any
 from mindheist.ai.baseline_ai import BaselineDetectiveAI
 from mindheist.ai.detective_base import BaseDetectiveAI, PlannedAction
 from mindheist.ai.improved_ai import ImprovedDetectiveAI
+from mindheist.ai.learning import LearningMemory, load_learning_memory, save_learning_memory
 from mindheist.ai.suspect_ai import SuspectAI
 from mindheist.config import (
     AIAgentType,
@@ -27,10 +28,15 @@ from mindheist.models import (
 )
 
 
-def create_detective_ai(agent_type: AIAgentType, difficulty: Difficulty, seed: int) -> BaseDetectiveAI:
+def create_detective_ai(
+    agent_type: AIAgentType,
+    difficulty: Difficulty,
+    seed: int,
+    memory: LearningMemory | None = None,
+) -> BaseDetectiveAI:
     if agent_type == AIAgentType.BASELINE:
         return BaselineDetectiveAI(difficulty=difficulty, seed=seed)
-    return ImprovedDetectiveAI(difficulty=difficulty, seed=seed)
+    return ImprovedDetectiveAI(difficulty=difficulty, seed=seed, memory=memory)
 
 
 @dataclass
@@ -55,6 +61,7 @@ class InvestigationEngine:
         player_suspect_id: str | None = None,
         seed: int = 42,
         max_turns: int = 16,
+        memory: LearningMemory | None = None,
     ) -> None:
         self.bundle = bundle
         self.mode = mode
@@ -63,17 +70,22 @@ class InvestigationEngine:
         self.seed = seed
         self.max_turns = max_turns
         self.rng = random.Random(seed)
+        self.memory: LearningMemory = memory if memory is not None else load_learning_memory()
+
+        # AI suspicion privacy: ALWAYS hidden by default when a new game begins
+        self.ai_analysis_revealed: bool = False
 
         # Observations (strictly public info)
         self.player_obs = DetectiveObservation(case=bundle.public, turn=0, max_turns=max_turns)
         self.rival_obs = DetectiveObservation(case=bundle.public, turn=0, max_turns=max_turns)
 
         # AI agents
-        self.assistant_ai: BaseDetectiveAI = create_detective_ai(agent_type, difficulty, seed)
+        self.assistant_ai: BaseDetectiveAI = create_detective_ai(agent_type, difficulty, seed, memory=self.memory)
         self.rival_ai: BaseDetectiveAI = create_detective_ai(
             AIAgentType.BASELINE if difficulty == Difficulty.EASY else agent_type,
             difficulty,
             seed + 101,
+            memory=self.memory,
         )
         self.suspect_ai = SuspectAI(difficulty=difficulty, seed=seed + 202)
 
@@ -406,6 +418,14 @@ class InvestigationEngine:
                 self.rival_result = res
                 self.finished = True
                 self._resolve_suspect_mode_outcome()
+                self.memory.record_episode_outcome(
+                    difficulty=self.difficulty,
+                    outcome=res.outcome,
+                    actions_taken=res.actions_taken,
+                    actions_used=[],
+                    is_player_game=True,
+                )
+                save_learning_memory(self.memory)
         return action
 
     def _resolve_rival_comparison(self) -> None:
@@ -562,6 +582,7 @@ class InvestigationEngine:
                 msg = "You challenged the detective and redirected attention toward other suspects."
 
         self._record_log("player", f"suspect_{response_type.value}", msg)
+        self.memory.record_player_behavior(response_type.value)
         self.last_dialogue = msg
         self._advance_ai_detective_until_player_prompt()
         return msg

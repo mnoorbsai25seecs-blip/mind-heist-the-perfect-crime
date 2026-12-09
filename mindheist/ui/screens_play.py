@@ -98,9 +98,12 @@ def render_suspect_overview(app, surface: pygame.Surface, fonts: FontCache, mous
         surface.blit(fonts.get(14).render(f"Personality: {s.personality}   |   Motive: {s.motive}", True, PALETTE["text_primary"]), (card.x + 18, card.y + 40))
         surface.blit(fonts.get(13).render(f"Alibi: {s.public_alibi}", True, PALETTE["text_muted"]), (card.x + 18, card.y + 64))
 
-        susp = beliefs.suspicion.get(s.id, 0.2)
-        surface.blit(fonts.get(13, bold=True).render(f"AI Suspicion: {susp:.0%}", True, PALETTE["blue_accent"]), (card.right - 310, card.y + 18))
-        draw_progress_bar(surface, pygame.Rect(card.right - 310, card.y + 42, 160, 14), susp)
+        if eng.ai_analysis_revealed:
+            susp = beliefs.suspicion.get(s.id, 0.2)
+            surface.blit(fonts.get(13, bold=True).render(f"AI Suspicion: {susp:.0%}", True, PALETTE["blue_accent"]), (card.right - 310, card.y + 18))
+            draw_progress_bar(surface, pygame.Rect(card.right - 310, card.y + 42, 160, 14), susp)
+        else:
+            surface.blit(fonts.get(13).render("AI Suspicion: [Hidden]", True, PALETTE["text_muted"]), (card.right - 310, card.y + 32))
 
         if eng.mode != GameMode.SUSPECT:
             b = Button(
@@ -477,28 +480,79 @@ def render_ai_reasoning(app, surface: pygame.Surface, fonts: FontCache, mouse_po
     buttons = draw_play_nav(app, surface, fonts, mouse_pos)
     eng = app.engine
 
+    # Privacy Gate: AI suspicion, rankings, and reasoning are HIDDEN by default
+    if not eng.ai_analysis_revealed:
+        gate = pygame.Rect(160, 180, WINDOW_WIDTH - 320, 340)
+        draw_card(surface, gate, bg_color=PALETTE["bg_charcoal"], border_color=PALETTE["gold_dim"], border_width=2)
+        surface.blit(fonts.get(24, bold=True).render("AI Analysis Hidden", True, PALETTE["gold"]), (gate.x + 36, gate.y + 34))
+        warning = (
+            "Revealing AI analysis may expose investigation information.\n\n"
+            "By default, AI suspicion percentages, suspect rankings, and internal reasoning are hidden "
+            "to preserve fair, immersive detective gameplay. Click below only if you wish to inspect "
+            "the AI's current estimates and strategic rationale."
+        )
+        draw_wrapped_text(
+            surface,
+            warning,
+            fonts.get(16),
+            PALETTE["text_primary"],
+            pygame.Rect(gate.x + 36, gate.y + 84, gate.width - 72, 160),
+            line_spacing=6,
+        )
+        b_reveal = Button(
+            pygame.Rect(gate.centerx - 150, gate.bottom - 76, 300, 48),
+            "REVEAL AI ANALYSIS",
+            app.toggle_ai_analysis,
+            danger=True,
+            font_size=17,
+        )
+        b_reveal.draw(surface, fonts, mouse_pos)
+        buttons.append(b_reveal)
+        return buttons
+
     beliefs = eng.get_rival_beliefs() if eng.mode in (GameMode.SUSPECT, GameMode.RIVAL) else eng.get_player_beliefs()
-    title = "Rival AI Detective Beliefs" if eng.mode == GameMode.RIVAL else ("AI Detective Reasoning" if eng.mode == GameMode.SUSPECT else f"AI Reasoning Assistant ({eng.assistant_ai.name})")
+    title = "Rival AI Detective Beliefs" if eng.mode == GameMode.RIVAL else ("AI Detective Reasoning" if eng.mode == GameMode.SUSPECT else f"AI Analysis ({eng.assistant_ai.name})")
 
     left = pygame.Rect(28, 112, 600, WINDOW_HEIGHT - 140)
     draw_card(surface, left, bg_color=PALETTE["bg_charcoal"], border_color=PALETTE["border"])
     surface.blit(fonts.get(20, bold=True).render(title, True, PALETTE["gold"]), (left.x + 22, left.y + 18))
-    surface.blit(fonts.get(14).render(beliefs.last_decision_summary, True, PALETTE["blue_accent"]), (left.x + 22, left.y + 52))
+    draw_wrapped_text(surface, beliefs.last_decision_summary, fonts.get(13), PALETTE["blue_accent"], pygame.Rect(left.x + 22, left.y + 50, left.width - 44, 42))
 
-    sy = left.y + 96
+    sy = left.y + 104
     for s in eng.bundle.public.suspects:
         p = beliefs.suspicion.get(s.id, 0.2)
         surface.blit(fonts.get(15, bold=True).render(f"{s.name}: {p:.1%}", True, PALETTE["text_primary"]), (left.x + 22, sy))
         draw_progress_bar(surface, pygame.Rect(left.x + 22, sy + 24, left.width - 44, 16), p)
-        sy += 68
+        sy += 66
+
+    b_hide = Button(
+        pygame.Rect(left.x + 22, left.bottom - 58, 220, 40),
+        "Hide AI Analysis",
+        app.toggle_ai_analysis,
+        accent=True,
+        font_size=14,
+    )
+    b_hide.draw(surface, fonts, mouse_pos)
+    buttons.append(b_hide)
 
     right = pygame.Rect(648, 112, WINDOW_WIDTH - 676, WINDOW_HEIGHT - 140)
     draw_card(surface, right, bg_color=PALETTE["bg_charcoal"], border_color=PALETTE["border"])
-    surface.blit(fonts.get(18, bold=True).render("Reasoning Trace (Public Observations Only)", True, PALETTE["gold"]), (right.x + 22, right.y + 18))
-    ry = right.y + 60
+    surface.blit(fonts.get(18, bold=True).render("Grounded Reasoning & Priorities", True, PALETTE["gold"]), (right.x + 22, right.y + 18))
+    obs = eng.rival_obs if eng.mode in (GameMode.SUSPECT, GameMode.RIVAL) else eng.player_obs
+    ai_agent = eng.rival_ai if eng.mode in (GameMode.SUSPECT, GameMode.RIVAL) else eng.assistant_ai
+    next_act = ai_agent.choose_action(obs)
+    draw_wrapped_text(
+        surface,
+        f"Next Priority: {next_act.rationale}",
+        fonts.get(14, bold=True),
+        PALETTE["gold"],
+        pygame.Rect(right.x + 22, right.y + 54, right.width - 44, 70),
+    )
+
+    ry = right.y + 134
     for step in beliefs.reasoning_steps:
-        draw_wrapped_text(surface, f"• {step}", fonts.get(14), PALETTE["text_primary"], pygame.Rect(right.x + 22, ry, right.width - 44, 48))
-        ry += 52
+        draw_wrapped_text(surface, f"• {step}", fonts.get(14), PALETTE["text_primary"], pygame.Rect(right.x + 22, ry, right.width - 44, 52))
+        ry += 56
     return buttons
 
 
@@ -536,11 +590,16 @@ def render_final_accusation(app, surface: pygame.Surface, fonts: FontCache, mous
 
     # Right summary of player's gathered proof
     beliefs = eng.get_player_beliefs()
+    ai_line = (
+        f"AI Analysis Top Lead: {beliefs.top_suspect_id} ({beliefs.confidence:.0%})"
+        if eng.ai_analysis_revealed
+        else "AI Analysis: [Hidden by Default — reveal in AI Summary if desired]"
+    )
     summary = (
         f"Discovered Evidence: {len(eng.player_obs.discovered_evidence)}/{len(eng.bundle.public.evidence_catalog)}\n"
         f"Examined Evidence: {len(eng.player_obs.examined_evidence)}\n"
         f"Contradictions Exposed: {len(eng.player_obs.contradictions)}\n\n"
-        f"AI Assistant Top Lead: {beliefs.top_suspect_id} ({beliefs.confidence:.0%})"
+        f"{ai_line}"
     )
     draw_wrapped_text(surface, summary, fonts.get(16), PALETTE["text_primary"], pygame.Rect(card.x + 540, card.y + 110, card.width - 580, 260), line_spacing=8)
     return buttons
