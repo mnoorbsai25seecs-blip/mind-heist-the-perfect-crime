@@ -9,8 +9,12 @@
 2. **Moaz Abdul Momin** — CMS 546018 (Suspect and Interrogation Systems)
 3. **Jalilurehman Saeed** — CMS 578322 (Detective Decisions and Evaluation)
 
-## Overview
-*Mind Heist – The Perfect Crime* is a portable, offline-capable 2D detective investigation game built in Python and Pygame (`pygame-ce`). It features **3 Player-vs-AI gameplay modes**, **5 distinct data-driven crime cases** (each with 5 suspects and 1 culprit), **3 AI difficulty levels**, and a comparative evaluation of a **Baseline Rule-Based AI** against an **Improved Bayesian Information-Gain AI**.
+## Key AI & Gameplay Features (v2.0 Upgrade)
+- **Persistent Reinforcement Learning (`mindheist/ai/learning.py`, `trainer.py`):** Tabular Q-learning with experience replay trained via fair self-play simulation (`120` episodes completed, `95.45%` training accuracy). Learned Q-values and strategy stats persist in `./data/ai_memory.json` with atomic writes and corrupted-file recovery.
+- **Hidden AI Suspicions by Default:** AI suspicion percentages, rankings, and internal reasoning are hidden during normal gameplay. Players can deliberately click **`REVEAL AI ANALYSIS`** (with a clear spoiler warning) and hide it again at any time.
+- **Procedural Case Generation & Anti-Repetition (`mindheist/case_generator.py`):** Generates seed-reproducible cases from 4 crime templates and a 15-suspect pool, with structural fingerprinting in `./data/case_history.json` to avoid repeating recent combinations.
+- **Strategic AI Suspects (`mindheist/ai/suspect_ai.py`):** 10 distinct behavioral strategies (*cooperative*, *defensive*, *evasive*, *manipulative*, *nervous*, *overconfident*, *protective*, *secretive*, *truthful_suspicious*, *deceptive_confronted*) adapting to questioning style, evidence, and guilt/secrets.
+- **AI Training & Learning Center:** Built-in UI screen (`training_center`) with non-blocking batch training, Start/Pause/Resume/Stop controls, difficulty stats, and confirmation-gated memory reset.
 
 ## Gameplay Modes
 1. **Mode 1 — The Detective**: Investigate locations, examine clues, interrogate AI suspects using *Friendly*, *Press*, and *Confront* tactics, present evidence to expose contradictions, and make the final accusation.

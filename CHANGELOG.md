@@ -1,5 +1,16 @@
 # Changelog
 
+## [2.0.0] - 2026-12-10
+### Added
+- Persistent Tabular Q-Learning + Experience Replay (`mindheist/ai/learning.py`) stored atomically in `data/ai_memory.json` with corrupted-file recovery.
+- Fair Self-Play Trainer (`mindheist/ai/trainer.py`) using separate training seeds (`10000+`) and post-episode reward calculation.
+- Procedural Case Generator (`mindheist/case_generator.py`) with 15-suspect pool, 4 crime templates, seed reproducibility, and structural anti-repetition (`data/case_history.json`).
+- Strategic Suspect AI (`mindheist/ai/suspect_ai.py`) with 10 behavioral strategies.
+- Default Suspicion Privacy + `REVEAL AI ANALYSIS` toggle and warning gate (`mindheist/ui/screens_play.py`).
+- Grounded, learning-informed AI explanations distinguishing `[Fact]`, `[Contradiction]`, `[Suspicion]`, `[Inference]`, and `[Uncertainty]`.
+- AI Training & Learning Center screen (`training_center`) with non-blocking batch training and confirmation-gated reset.
+- Expanded `pytest` suite to 15 tests and added held-out learning progression evaluation.
+
 ## [1.0.0] - 2026-12-08
 ### Added
 - Initialized portable project structure in `C:\MindHeist` with relative paths and `.venv` support.

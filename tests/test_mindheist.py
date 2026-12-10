@@ -177,17 +177,120 @@ def test_evaluation_reproducibility():
         assert r1["summary"][k]["avg_time_ms"] >= 0.0
 
 
-def test_all_17_pygame_screens_render_headless():
+def test_all_18_pygame_screens_render_headless():
     os.environ["SDL_VIDEODRIVER"] = "dummy"
     from mindheist.ui.app import MindHeistApp, SCREEN_RENDERERS
 
     app = MindHeistApp(headless=True)
     app.start_new_investigation()
-    assert len(SCREEN_RENDERERS) == 17
+    assert len(SCREEN_RENDERERS) == 18
+    assert app.engine is not None
+    assert app.engine.ai_analysis_revealed is False  # Hidden by default!
     for screen_name in SCREEN_RENDERERS:
         if screen_name == "results" and app.engine:
             app.engine.player_accuse(app.engine.bundle.truth.culprit_id)
         app.navigate(screen_name)
         app.render_frame((100, 100))
+
+    # Test reveal and hide toggle
+    app.toggle_ai_analysis()
+    assert app.engine.ai_analysis_revealed is True
+    app.navigate("ai_reasoning")
+    app.render_frame((100, 100))
+    app.toggle_ai_analysis()
+    assert app.engine.ai_analysis_revealed is False
+
     import pygame
     pygame.quit()
+
+
+def test_persistent_learning_and_corrupted_recovery(tmp_path: Path):
+    from mindheist.ai.learning import (
+        LearningMemory,
+        load_learning_memory,
+        reset_learning_memory,
+        save_learning_memory,
+    )
+    from mindheist.ai.trainer import SelfPlayTrainer
+
+    mem_path = tmp_path / "ai_memory.json"
+    mem = LearningMemory()
+    trainer = SelfPlayTrainer(memory=mem, base_seed=15000)
+    res = trainer.run_single_episode(difficulty=Difficulty.HARD, seed=15001)
+    assert res["outcome"] in ("correct", "false_accusation", "inconclusive")
+    assert mem.total_episodes == 1
+    assert len(mem.q_table) >= 1
+
+    save_learning_memory(mem, mem_path)
+    loaded = load_learning_memory(mem_path)
+    assert loaded.loaded_from_disk is True
+    assert loaded.total_episodes == 1
+    assert loaded.q_table == mem.q_table
+
+    # Corrupted file recovery
+    mem_path.write_text("{corrupted json", encoding="utf-8")
+    recovered = load_learning_memory(mem_path)
+    assert recovered.corrupted_recovered is True
+    assert recovered.total_episodes == 0
+
+    # Reset
+    reset_mem = reset_learning_memory(mem_path)
+    assert reset_mem.total_episodes == 0
+
+
+def test_difficulty_learning_separation(all_cases):
+    from mindheist.ai.learning import LearningMemory
+
+    mem = LearningMemory(total_episodes=40)
+    easy_ai = ImprovedDetectiveAI(Difficulty.EASY, seed=1, memory=mem)
+    med_ai = ImprovedDetectiveAI(Difficulty.MEDIUM, seed=1, memory=mem)
+    hard_ai = ImprovedDetectiveAI(Difficulty.HARD, seed=1, memory=mem)
+    assert easy_ai._q_blend_weight() < med_ai._q_blend_weight() < hard_ai._q_blend_weight()
+
+
+def test_procedural_case_generation_consistency_and_antirepeat(tmp_path: Path):
+    from mindheist.case_generator import compute_case_fingerprint, generate_case
+
+    hist_path = tmp_path / "case_history.json"
+    b1, s1 = generate_case(seed=3000, avoid_repetition=True, history_path=hist_path)
+    b1_repro, _ = generate_case(seed=s1, avoid_repetition=False)
+    assert b1.public.title == b1_repro.public.title
+    assert b1.truth.culprit_id == b1_repro.truth.culprit_id
+
+    fps = {compute_case_fingerprint(b1)}
+    for i in range(1, 6):
+        bi, _ = generate_case(seed=3000 + i, avoid_repetition=True, history_path=hist_path)
+        assert len(bi.public.suspects) == 5
+        assert len({s.name for s in bi.public.suspects}) == 5
+        assert len([s for s in bi.truth.suspect_privates.values() if s.is_culprit]) == 1
+        fps.add(compute_case_fingerprint(bi))
+        # Verify playable in Mode 1
+        eng = InvestigationEngine(bi, GameMode.DETECTIVE, Difficulty.MEDIUM, seed=i)
+        res = eng.player_accuse(bi.truth.culprit_id)
+        assert res.outcome == "correct"
+    assert len(fps) >= 4  # Anti-repetition ensures diverse cases
+
+
+def test_suspect_strategies_and_grounded_explanations(all_cases):
+    from mindheist.ai.learning import LearningMemory
+    from mindheist.ai.suspect_ai import SuspectAI
+
+    bundle = all_cases[0]
+    sai = SuspectAI(Difficulty.HARD, seed=5)
+    strategies = {
+        sai.infer_strategy(s, bundle.truth.suspect_privates[s.id])
+        for s in bundle.public.suspects
+    }
+    assert len(strategies) >= 3  # Diverse strategies across the 5 suspects
+
+    # Grounded explanations distinguish facts, suspicions, and learned policy
+    mem = LearningMemory(total_episodes=25)
+    mem.record_episode_outcome(Difficulty.HARD, "correct", 6, ["examine_best"])
+    ai = ImprovedDetectiveAI(Difficulty.HARD, seed=5, memory=mem)
+    obs = DetectiveObservation(case=bundle.public, turn=2, max_turns=16)
+    first_eid = next(iter(bundle.public.evidence_catalog))
+    obs.discovered_evidence.add(first_eid)
+    obs.examined_evidence.add(first_eid)
+    beliefs = ai.evaluate_beliefs(obs)
+    assert any(tag in beliefs.last_decision_summary for tag in ("[Inference]", "Learned policy"))
+    assert any(tag in step for step in beliefs.reasoning_steps for tag in ("[Fact]", "[Inference]", "[Contradiction]", "[Uncertainty]"))

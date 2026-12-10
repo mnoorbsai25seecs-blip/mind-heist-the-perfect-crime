@@ -9,6 +9,9 @@ import tracemalloc
 from typing import Any
 
 from mindheist.ai import BaselineDetectiveAI, ImprovedDetectiveAI
+from mindheist.ai.learning import LearningMemory
+from mindheist.ai.trainer import SelfPlayTrainer
+from mindheist.case_generator import generate_case
 from mindheist.case_loader import load_all_cases
 from mindheist.config import AIAgentType, Difficulty, GameMode, ROOT_DIR
 from mindheist.engine.investigation_engine import InvestigationEngine
@@ -124,10 +127,86 @@ def _print_table(title: str, report: dict[str, Any]) -> None:
         )
 
 
+def evaluate_learning_progression(
+    eval_seeds: tuple[int, ...] = tuple(range(500, 515)),
+    max_turns: int = 5,
+) -> dict[str, Any]:
+    """Compare Untrained (0 ep) vs Partially Trained (15 ep) vs Experienced (60 ep) on held-out procedural cases."""
+    eval_cases = [generate_case(seed=s, avoid_repetition=False)[0] for s in eval_seeds]
+    stages: dict[str, int] = {"untrained_0ep": 0, "partial_15ep": 15, "experienced_60ep": 60}
+    results: dict[str, dict[str, Any]] = {}
+
+    for label, target_ep in stages.items():
+        mem = LearningMemory()
+        if target_ep > 0:
+            trainer = SelfPlayTrainer(memory=mem, base_seed=20000)
+            for ep in range(target_ep):
+                trainer.run_single_episode(difficulty=Difficulty.HARD, seed=20000 + ep, epsilon=0.18)
+            mem.replay_step(batch_size=12, seed=20000)
+
+        runs: list[dict[str, Any]] = []
+        for idx, bundle in enumerate(eval_cases):
+            eng = InvestigationEngine(
+                bundle=bundle,
+                mode=GameMode.DETECTIVE,
+                difficulty=Difficulty.HARD,
+                agent_type=AIAgentType.IMPROVED,
+                seed=eval_seeds[idx],
+                max_turns=max_turns,
+                memory=mem,
+            )
+            ai = ImprovedDetectiveAI(difficulty=Difficulty.HARD, seed=eval_seeds[idx], memory=mem)
+            t0 = time.perf_counter()
+            while not eng.finished and eng.player_obs.turn < max_turns:
+                act = ai.choose_action(eng.player_obs)
+                if act.action_type == "search_location" and act.target_id:
+                    eng.player_search_location(act.target_id)
+                elif act.action_type == "examine_evidence" and act.target_id:
+                    eng.player_examine_evidence(act.target_id)
+                elif act.action_type == "interrogate" and act.target_id:
+                    from mindheist.config import QuestionStyle
+                    eng.player_interrogate(act.target_id, QuestionStyle(act.secondary_id or "press"))
+                elif act.action_type == "present_evidence" and act.target_id and act.secondary_id:
+                    eng.player_present_evidence(act.target_id, act.secondary_id)
+                elif act.action_type == "inconclusive":
+                    eng.player_accuse(None)
+                    break
+                elif act.action_type == "accuse":
+                    eng.player_accuse(act.target_id)
+                    break
+            if not eng.finished:
+                b = ai.evaluate_beliefs(eng.player_obs)
+                eng.player_accuse(b.top_suspect_id if b.confidence >= 0.50 else None)
+            elapsed_ms = (time.perf_counter() - t0) * 1000.0
+            assert eng.player_result is not None
+            runs.append({
+                "outcome": eng.player_result.outcome,
+                "actions": eng.player_result.actions_taken,
+                "ms": elapsed_ms,
+            })
+
+        n = len(runs)
+        results[label] = {
+            "training_episodes": target_ep,
+            "eval_cases": n,
+            "correct_rate": round(sum(1 for r in runs if r["outcome"] == "correct") / n, 4),
+            "false_accusation_rate": round(sum(1 for r in runs if r["outcome"] == "false_accusation") / n, 4),
+            "inconclusive_rate": round(sum(1 for r in runs if r["outcome"] == "inconclusive") / n, 4),
+            "avg_actions": round(sum(r["actions"] for r in runs) / n, 2),
+            "avg_time_ms": round(sum(r["ms"] for r in runs) / n, 3),
+        }
+    return results
+
+
 def main() -> None:
     full_report = run_benchmark(max_turns=16)
     constrained_report = run_benchmark(max_turns=5)
-    combined = {"full_budget": full_report, "constrained_budget": constrained_report}
+    learning_prog = evaluate_learning_progression()
+    combined = {
+        "full_budget": full_report,
+        "constrained_budget": constrained_report,
+        "learning_progression": learning_prog,
+    }
     out_path = ROOT_DIR / "evaluation" / "results.json"
     out_path.parent.mkdir(parents=True, exist_ok=True)
     with out_path.open("w", encoding="utf-8") as f:
@@ -135,6 +214,14 @@ def main() -> None:
 
     _print_table("Full Investigation Budget", full_report)
     _print_table("Constrained Budget (Incomplete Information)", constrained_report)
+    print("\n=== Learning Progression (Held-out Procedural Cases, max_turns=5, Hard) ===")
+    print(f"{'Stage':<20} {'TrainEp':>8} {'Correct':>9} {'FalseAcc':>9} {'Inconc':>9} {'AvgAct':>8}")
+    print("-" * 68)
+    for k, v in learning_prog.items():
+        print(
+            f"{k:<20} {v['training_episodes']:>8} {v['correct_rate']*100:>8.1f}% "
+            f"{v['false_accusation_rate']*100:>8.1f}% {v['inconclusive_rate']*100:>8.1f}% {v['avg_actions']:>8.2f}"
+        )
 
 
 if __name__ == "__main__":

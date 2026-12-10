@@ -1,0 +1,299 @@
+{
+  "model_version": "2.0.0",
+  "total_episodes": 120,
+  "total_player_games": 18,
+  "last_trained_at": "2026-12-10 06:54 UTC",
+  "q_table": {
+    "early|u0|c0|low|e0": {
+      "search_high_info": 10.5305,
+      "examine_best": 0.0,
+      "present_contradict": 0.0,
+      "interrogate_press": 4.6841,
+      "interrogate_friendly": 6.0091,
+      "interrogate_confront": 1.6503,
+      "accuse_top": 0.0
+    },
+    "early|u1|c0|med|e0": {
+      "search_high_info": 3.4311,
+      "examine_best": 9.7938,
+      "present_contradict": 3.1461,
+      "interrogate_press": 3.122,
+      "interrogate_friendly": 2.5219,
+      "interrogate_confront": 5.8378,
+      "accuse_top": 0.0
+    },
+    "early|u0|c0|high|e0": {
+      "search_high_info": 1.0246,
+      "examine_best": 0.0,
+      "present_contradict": 9.9262,
+      "interrogate_press": 3.7278,
+      "interrogate_friendly": 1.7124,
+      "interrogate_confront": 3.988,
+      "accuse_top": 0.0
+    },
+    "early|u0|c1|high|e1+": {
+      "search_high_info": 3.7289,
+      "examine_best": 0.0,
+      "present_contradict": 7.2412,
+      "interrogate_press": 3.5613,
+      "interrogate_friendly": 0.0,
+      "interrogate_confront": 3.6605,
+      "accuse_top": 0.0
+    },
+    "mid|u0|c1|high|e1+": {
+      "search_high_info": 9.1173,
+      "examine_best": 0.0,
+      "present_contradict": 0.766,
+      "interrogate_press": 4.7129,
+      "interrogate_friendly": 2.1827,
+      "interrogate_confront": 1.4806,
+      "accuse_top": 0.0
+    },
+    "mid|u1|c1|high|e1+": {
+      "search_high_info": 9.6754,
+      "examine_best": 9.6932,
+      "present_contradict": 5.8358,
+      "interrogate_press": 7.8776,
+      "interrogate_friendly": 7.1409,
+      "interrogate_confront": 6.4504,
+      "accuse_top": 0.0
+    },
+    "mid|u1|c2+|high|e1+": {
+      "search_high_info": 1.4084,
+      "examine_best": 8.9508,
+      "present_contradict": 0.0,
+      "interrogate_press": 0.0,
+      "interrogate_friendly": 0.0,
+      "interrogate_confront": 0.0,
+      "accuse_top": 0.0
+    },
+    "mid|u0|c2+|high|e1+": {
+      "search_high_info": 0.0,
+      "examine_best": 0.0,
+      "present_contradict": 0.0,
+      "interrogate_press": 0.0,
+      "interrogate_friendly": 0.0,
+      "interrogate_confront": 0.0,
+      "accuse_top": 8.9597
+    },
+    "mid|u1|c1|high|e0": {
+      "search_high_info": 0.0,
+      "examine_best": 0.345,
+      "present_contradict": 0.0,
+      "interrogate_press": 0.0,
+      "interrogate_friendly": 0.0,
+      "interrogate_confront": 0.0,
+      "accuse_top": 0.0
+    },
+    "mid|u0|c1|high|e0": {
+      "search_high_info": 0.0,
+      "examine_best": 0.0,
+      "present_contradict": 4.3364,
+      "interrogate_press": 0.0,
+      "interrogate_friendly": 0.0,
+      "interrogate_confront": 0.0,
+      "accuse_top": 0.0
+    },
+    "late|u1|c1|high|e1+": {
+      "search_high_info": 2.3635,
+      "examine_best": 7.1734,
+      "present_contradict": 11.879,
+      "interrogate_press": 3.2459,
+      "interrogate_friendly": 6.2957,
+      "interrogate_confront": 0.1946,
+      "accuse_top": 0.0
+    },
+    "late|u1|c2+|high|e1+": {
+      "search_high_info": 6.3846,
+      "examine_best": 5.779,
+      "present_contradict": 7.2354,
+      "interrogate_press": 6.0271,
+      "interrogate_friendly": 4.6492,
+      "interrogate_confront": 4.4267,
+      "accuse_top": 12.2195
+    },
+    "late|u0|c2+|high|e1+": {
+      "search_high_info": 0.0,
+      "examine_best": 0.0,
+      "present_contradict": 0.0,
+      "interrogate_press": 2.927,
+      "interrogate_friendly": 8.0711,
+      "interrogate_confront": 0.0,
+      "accuse_top": 12.2207
+    },
+    "early|u0|c0|med|e0": {
+      "search_high_info": 0.0,
+      "examine_best": 0.0,
+      "present_contradict": 1.0473,
+      "interrogate_press": 1.797,
+      "interrogate_friendly": 0.2125,
+      "interrogate_confront": 9.8993,
+      "accuse_top": 0.0
+    },
+    "early|u0|c0|low|e1+": {
+      "search_high_info": 4.0959,
+      "examine_best": 0.0,
+      "present_contradict": 0.0,
+      "interrogate_press": 0.0,
+      "interrogate_friendly": 0.332,
+      "interrogate_confront": 0.0,
+      "accuse_top": 0.0
+    },
+    "early|u1|c0|med|e1+": {
+      "search_high_info": 0.0,
+      "examine_best": 7.2797,
+      "present_contradict": 0.0,
+      "interrogate_press": 0.0,
+      "interrogate_friendly": 0.0,
+      "interrogate_confront": 0.0,
+      "accuse_top": 0.0
+    },
+    "early|u1|c1|high|e1+": {
+      "search_high_info": 0.0,
+      "examine_best": 7.5061,
+      "present_contradict": 0.9037,
+      "interrogate_press": 0.0,
+      "interrogate_friendly": 0.0,
+      "interrogate_confront": 0.0,
+      "accuse_top": 0.0
+    },
+    "early|u0|c1|high|e0": {
+      "search_high_info": 0.0,
+      "examine_best": 0.0,
+      "present_contradict": 7.2712,
+      "interrogate_press": 0.2164,
+      "interrogate_friendly": 0.7219,
+      "interrogate_confront": 0.0,
+      "accuse_top": 0.0
+    },
+    "mid|u0|c0|high|e0": {
+      "search_high_info": 0.0,
+      "examine_best": 0.0,
+      "present_contradict": 10.3466,
+      "interrogate_press": 0.0,
+      "interrogate_friendly": 0.0,
+      "interrogate_confront": 0.0,
+      "accuse_top": 0.0
+    },
+    "mid|u0|c0|med|e1+": {
+      "search_high_info": 0.0,
+      "examine_best": 0.0,
+      "present_contradict": 2.0281,
+      "interrogate_press": 0.0,
+      "interrogate_friendly": 0.0,
+      "interrogate_confront": 0.0,
+      "accuse_top": 0.0
+    },
+    "early|u1|c0|high|e0": {
+      "search_high_info": 0.2625,
+      "examine_best": 5.7391,
+      "present_contradict": 0.0,
+      "interrogate_press": 0.0,
+      "interrogate_friendly": 0.7428,
+      "interrogate_confront": 0.0,
+      "accuse_top": 0.0
+    },
+    "mid|u1|c0|high|e0": {
+      "search_high_info": 0.0,
+      "examine_best": 6.7518,
+      "present_contradict": 0.0,
+      "interrogate_press": 0.0,
+      "interrogate_friendly": 0.0,
+      "interrogate_confront": 0.0,
+      "accuse_top": 0.9625
+    },
+    "early|u1|c1|high|e0": {
+      "search_high_info": 0.0,
+      "examine_best": 0.0,
+      "present_contradict": 3.4861,
+      "interrogate_press": 0.0,
+      "interrogate_friendly": 0.0,
+      "interrogate_confront": 0.0,
+      "accuse_top": 0.0
+    },
+    "early|u0|c0|high|e1+": {
+      "search_high_info": 0.0,
+      "examine_best": 0.0,
+      "present_contradict": 6.5556,
+      "interrogate_press": 0.0,
+      "interrogate_friendly": 0.0,
+      "interrogate_confront": 0.0,
+      "accuse_top": 0.0
+    },
+    "late|u0|c1|high|e1+": {
+      "search_high_info": 2.7644,
+      "examine_best": 0.0,
+      "present_contradict": 3.5226,
+      "interrogate_press": 0.0,
+      "interrogate_friendly": 0.1844,
+      "interrogate_confront": 0.0,
+      "accuse_top": 7.5508
+    }
+  },
+  "strategy_stats": {
+    "search_high_info": {
+      "uses": 288,
+      "successes": 267,
+      "failures": 0
+    },
+    "examine_best": {
+      "uses": 546,
+      "successes": 511,
+      "failures": 0
+    },
+    "present_contradict": {
+      "uses": 202,
+      "successes": 189,
+      "failures": 0
+    },
+    "interrogate_press": {
+      "uses": 358,
+      "successes": 345,
+      "failures": 0
+    },
+    "interrogate_friendly": {
+      "uses": 51,
+      "successes": 39,
+      "failures": 0
+    },
+    "interrogate_confront": {
+      "uses": 48,
+      "successes": 46,
+      "failures": 0
+    },
+    "accuse_top": {
+      "uses": 114,
+      "successes": 114,
+      "failures": 0
+    }
+  },
+  "difficulty_stats": {
+    "easy": {
+      "episodes": 18,
+      "correct": 18,
+      "false_acc": 0,
+      "inconclusive": 0,
+      "total_actions": 54
+    },
+    "medium": {
+      "episodes": 0,
+      "correct": 0,
+      "false_acc": 0,
+      "inconclusive": 0,
+      "total_actions": 0
+    },
+    "hard": {
+      "episodes": 120,
+      "correct": 114,
+      "false_acc": 0,
+      "inconclusive": 6,
+      "total_actions": 1607
+    }
+  },
+  "player_adaptation": {
+    "evasive_responses": 0,
+    "truthful_responses": 0,
+    "challenges": 0,
+    "concealed_secrets": 0
+  }
+}
