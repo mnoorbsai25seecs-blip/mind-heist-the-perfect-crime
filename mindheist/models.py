@@ -157,6 +157,22 @@ class DetectiveObservation:
             "searched_locations": sorted(self.searched_locations),
             "discovered_evidence": sorted(self.discovered_evidence),
             "examined_evidence": sorted(self.examined_evidence),
+            "revealed_claims": {
+                sid: [
+                    {
+                        "id": c.id,
+                        "suspect_id": c.suspect_id,
+                        "topic": c.topic,
+                        "claim_text": c.claim_text,
+                        "truthful": c.truthful,
+                        "contradicted_by_evidence_id": c.contradicted_by_evidence_id,
+                        "reveals_if_pressed": c.reveals_if_pressed,
+                        "confront_reaction": c.confront_reaction,
+                    }
+                    for c in claims
+                ]
+                for sid, claims in self.revealed_claims.items()
+            },
             "questioned_counts": dict(self.questioned_counts),
             "presented_pairs": [list(p) for p in sorted(self.presented_pairs)],
             "contradictions": [
@@ -185,6 +201,7 @@ class DetectiveBeliefState:
     reasoning_steps: list[str] = field(default_factory=list)
     last_decision_summary: str = ""
     recommended_action: str = ""
+    diagnostics: dict[str, Any] = field(default_factory=dict)
 
 
 @dataclass

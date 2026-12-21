@@ -7,7 +7,7 @@ from dataclasses import dataclass
 import random
 
 from mindheist.ai.difficulty import DifficultyProfile, get_difficulty_profile
-from mindheist.config import Difficulty, QuestionStyle
+from mindheist.config import Difficulty, QuestionStyle, SearchStrategy
 from mindheist.models import DetectiveBeliefState, DetectiveObservation
 
 
@@ -31,10 +31,16 @@ class BaseDetectiveAI(ABC):
 
     name: str = "Base Detective AI"
 
-    def __init__(self, difficulty: Difficulty = Difficulty.MEDIUM, seed: int = 42) -> None:
+    def __init__(
+        self,
+        difficulty: Difficulty = Difficulty.MEDIUM,
+        seed: int = 42,
+        search_strategy: SearchStrategy = SearchStrategy.ASTAR,
+    ) -> None:
         self.difficulty = difficulty
         self.profile: DifficultyProfile = get_difficulty_profile(difficulty)
         self.rng = random.Random(seed)
+        self.search_strategy = search_strategy
 
     @abstractmethod
     def evaluate_beliefs(self, obs: DetectiveObservation) -> DetectiveBeliefState:

@@ -28,6 +28,7 @@ class GameMode(str, Enum):
     DETECTIVE = "detective"
     SUSPECT = "suspect"
     RIVAL = "rival"
+    AI_VS_AI = "ai_vs_ai"
 
 
 class Difficulty(str, Enum):
@@ -39,6 +40,34 @@ class Difficulty(str, Enum):
 class AIAgentType(str, Enum):
     BASELINE = "baseline"
     IMPROVED = "improved"
+    MINIMAX = "minimax"
+    EXPECTIMAX = "expectimax"
+    EXPECTIMINIMAX = "expectiminimax"
+
+
+class SearchStrategy(str, Enum):
+    ASTAR = "astar"
+    GREEDY = "greedy"
+    UCS = "ucs"
+    BFS = "bfs"
+    DFS = "dfs"
+
+
+AI_MODEL_LABELS: dict[AIAgentType, str] = {
+    AIAgentType.IMPROVED: "Bayesian + Q-Learning",
+    AIAgentType.MINIMAX: "Minimax (Alpha-Beta)",
+    AIAgentType.EXPECTIMAX: "Expectimax",
+    AIAgentType.EXPECTIMINIMAX: "Expectiminimax",
+    AIAgentType.BASELINE: "Baseline Rule-Based",
+}
+
+SEARCH_STRATEGY_LABELS: dict[SearchStrategy, str] = {
+    SearchStrategy.ASTAR: "A* Search (f=g+h)",
+    SearchStrategy.GREEDY: "Greedy Best-First (h)",
+    SearchStrategy.UCS: "Uniform Cost (UCS)",
+    SearchStrategy.BFS: "Breadth-First (BFS)",
+    SearchStrategy.DFS: "Depth-First (DFS)",
+}
 
 
 class QuestionStyle(str, Enum):
@@ -74,6 +103,9 @@ PALETTE = {
 
 DEFAULT_SETTINGS = {
     "ai_agent": AIAgentType.IMPROVED.value,
+    "search_strategy": SearchStrategy.ASTAR.value,
+    "ai2_agent": AIAgentType.BASELINE.value,
+    "ai2_search": SearchStrategy.BFS.value,
     "show_ai_hints": True,
     "compact_log": False,
     "sound_effects": True,
