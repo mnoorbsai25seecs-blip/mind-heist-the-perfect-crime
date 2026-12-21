@@ -10,7 +10,8 @@ from mindheist.ai.learning import (
     encode_observation_state,
     load_learning_memory,
 )
-from mindheist.config import Difficulty, QuestionStyle
+from mindheist.ai.search import InvestigationSearchPlanner
+from mindheist.config import Difficulty, QuestionStyle, SearchStrategy, SEARCH_STRATEGY_LABELS
 from mindheist.models import DetectiveBeliefState, DetectiveObservation
 
 
@@ -32,11 +33,14 @@ class ImprovedDetectiveAI(BaseDetectiveAI):
         seed: int = 42,
         memory: LearningMemory | None = None,
         explore_eps: float = 0.0,
+        search_strategy: SearchStrategy = SearchStrategy.ASTAR,
     ) -> None:
-        super().__init__(difficulty=difficulty, seed=seed)
+        super().__init__(difficulty=difficulty, seed=seed, search_strategy=search_strategy)
         self.memory: LearningMemory = memory if memory is not None else load_learning_memory()
         self.explore_eps = explore_eps
         self.last_action_key: str | None = None
+        self.planner = InvestigationSearchPlanner(max_depth=3, max_nodes=48)
+        self.last_diagnostics: dict = {}
 
     def _q_blend_weight(self) -> float:
         if self.memory.total_episodes == 0 and self.memory.total_player_games == 0:
@@ -145,6 +149,7 @@ class ImprovedDetectiveAI(BaseDetectiveAI):
             top_suspect_id=top_id,
             reasoning_steps=reasons[-6:] if reasons else ["[Uncertainty] No verified physical or digital leads yet."],
             last_decision_summary=summary,
+            diagnostics=dict(self.last_diagnostics),
         )
 
     def choose_action(self, obs: DetectiveObservation) -> PlannedAction:
@@ -281,13 +286,25 @@ class ImprovedDetectiveAI(BaseDetectiveAI):
             )
 
         # Epsilon-greedy exploration during self-play training
+        search_res = self.planner.plan(obs, beliefs, self.search_strategy)
+        self.last_diagnostics = {
+            "model": self.name,
+            "search": SEARCH_STRATEGY_LABELS.get(self.search_strategy, self.search_strategy.value),
+            "nodes_expanded": search_res.nodes_expanded,
+            "frontier_size": search_res.frontier_size,
+            "path_preview": search_res.path_preview,
+            "cost_g": search_res.cost_g,
+            "heuristic_h": search_res.heuristic_h,
+            "total_f": search_res.total_f,
+        }
+
         legal_keys = list(candidates.keys())
         if self.explore_eps > 0 and self.rng.random() < self.explore_eps:
             chosen_key = self.rng.choice(legal_keys)
             self.last_action_key = chosen_key
             return candidates[chosen_key]
 
-        # Heuristic priority order
+        # Heuristic priority order (or search-guided action when not accusing)
         heuristic_order = [
             "accuse_top",
             "examine_best",
@@ -298,6 +315,11 @@ class ImprovedDetectiveAI(BaseDetectiveAI):
             "interrogate_friendly",
         ]
         heuristic_key = next((k for k in heuristic_order if k in candidates), legal_keys[0])
+        if "accuse_top" not in candidates and search_res.best_action is not None:
+            for k, cand in candidates.items():
+                if (cand.action_type, cand.target_id) == (search_res.best_action.action_type, search_res.best_action.target_id):
+                    heuristic_key = k
+                    break
 
         # Blend with learned Q-values according to difficulty
         blend = self._q_blend_weight()
