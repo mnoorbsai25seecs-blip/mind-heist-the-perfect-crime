@@ -6,6 +6,11 @@ from dataclasses import dataclass, field
 import random
 from typing import Any
 
+from mindheist.ai.adversarial_ai import (
+    ExpectimaxDetectiveAI,
+    ExpectiminimaxDetectiveAI,
+    MinimaxDetectiveAI,
+)
 from mindheist.ai.baseline_ai import BaselineDetectiveAI
 from mindheist.ai.detective_base import BaseDetectiveAI, PlannedAction
 from mindheist.ai.improved_ai import ImprovedDetectiveAI
@@ -16,6 +21,7 @@ from mindheist.config import (
     Difficulty,
     GameMode,
     QuestionStyle,
+    SearchStrategy,
     SuspectResponseType,
 )
 from mindheist.models import (
@@ -25,6 +31,7 @@ from mindheist.models import (
     DetectiveBeliefState,
     DetectiveObservation,
     InvestigationLogEntry,
+    StatementClaim,
 )
 
 
@@ -33,10 +40,17 @@ def create_detective_ai(
     difficulty: Difficulty,
     seed: int,
     memory: LearningMemory | None = None,
+    search_strategy: SearchStrategy = SearchStrategy.ASTAR,
 ) -> BaseDetectiveAI:
     if agent_type == AIAgentType.BASELINE:
-        return BaselineDetectiveAI(difficulty=difficulty, seed=seed)
-    return ImprovedDetectiveAI(difficulty=difficulty, seed=seed, memory=memory)
+        return BaselineDetectiveAI(difficulty=difficulty, seed=seed, search_strategy=search_strategy)
+    if agent_type == AIAgentType.MINIMAX:
+        return MinimaxDetectiveAI(difficulty=difficulty, seed=seed, search_strategy=search_strategy)
+    if agent_type == AIAgentType.EXPECTIMAX:
+        return ExpectimaxDetectiveAI(difficulty=difficulty, seed=seed, search_strategy=search_strategy)
+    if agent_type == AIAgentType.EXPECTIMINIMAX:
+        return ExpectiminimaxDetectiveAI(difficulty=difficulty, seed=seed, search_strategy=search_strategy)
+    return ImprovedDetectiveAI(difficulty=difficulty, seed=seed, memory=memory, search_strategy=search_strategy)
 
 
 @dataclass
@@ -62,30 +76,41 @@ class InvestigationEngine:
         seed: int = 42,
         max_turns: int = 16,
         memory: LearningMemory | None = None,
+        search_strategy: SearchStrategy = SearchStrategy.ASTAR,
+        ai2_agent_type: AIAgentType = AIAgentType.BASELINE,
+        ai2_search_strategy: SearchStrategy = SearchStrategy.BFS,
     ) -> None:
         self.bundle = bundle
         self.mode = mode
         self.difficulty = difficulty
         self.agent_type = agent_type
+        self.search_strategy = search_strategy
+        self.ai2_agent_type = ai2_agent_type
+        self.ai2_search_strategy = ai2_search_strategy
         self.seed = seed
         self.max_turns = max_turns
         self.rng = random.Random(seed)
         self.memory: LearningMemory = memory if memory is not None else load_learning_memory()
 
-        # AI suspicion privacy: ALWAYS hidden by default when a new game begins
-        self.ai_analysis_revealed: bool = False
+        # AI suspicion privacy: hidden by default in player modes; visible in AI vs AI spectator mode
+        self.ai_analysis_revealed: bool = (mode == GameMode.AI_VS_AI)
 
         # Observations (strictly public info)
         self.player_obs = DetectiveObservation(case=bundle.public, turn=0, max_turns=max_turns)
         self.rival_obs = DetectiveObservation(case=bundle.public, turn=0, max_turns=max_turns)
 
         # AI agents
-        self.assistant_ai: BaseDetectiveAI = create_detective_ai(agent_type, difficulty, seed, memory=self.memory)
+        self.assistant_ai: BaseDetectiveAI = create_detective_ai(
+            agent_type, difficulty, seed, memory=self.memory, search_strategy=search_strategy
+        )
+        r_type = ai2_agent_type if mode == GameMode.AI_VS_AI else (AIAgentType.BASELINE if difficulty == Difficulty.EASY else agent_type)
+        r_search = ai2_search_strategy if mode == GameMode.AI_VS_AI else search_strategy
         self.rival_ai: BaseDetectiveAI = create_detective_ai(
-            AIAgentType.BASELINE if difficulty == Difficulty.EASY else agent_type,
+            r_type,
             difficulty,
             seed + 101,
             memory=self.memory,
+            search_strategy=r_search,
         )
         self.suspect_ai = SuspectAI(difficulty=difficulty, seed=seed + 202)
 
@@ -139,6 +164,63 @@ class InvestigationEngine:
             if loc.id == location_id:
                 return loc
         raise KeyError(f"Unknown location_id: {location_id}")
+
+    def set_ai_config(self, agent_type: AIAgentType, search_strategy: SearchStrategy) -> None:
+        """Hot-swap the active Detective AI model and Search algorithm mid-investigation."""
+        self.agent_type = agent_type
+        self.search_strategy = search_strategy
+        self.assistant_ai = create_detective_ai(
+            agent_type, self.difficulty, self.seed, memory=self.memory, search_strategy=search_strategy
+        )
+        self.rival_ai = create_detective_ai(
+            AIAgentType.BASELINE if (self.difficulty == Difficulty.EASY and agent_type == AIAgentType.IMPROVED) else agent_type,
+            self.difficulty,
+            self.seed + 101,
+            memory=self.memory,
+            search_strategy=search_strategy,
+        )
+        self._record_log(
+            "system",
+            "ai_config",
+            f"Switched AI Model to {self.assistant_ai.name} with {search_strategy.value.upper()} search.",
+        )
+
+    def set_ai2_config(self, agent_type: AIAgentType, search_strategy: SearchStrategy) -> None:
+        """Hot-swap AI 2 (Rival / Arena opponent) model and Search algorithm."""
+        self.ai2_agent_type = agent_type
+        self.ai2_search_strategy = search_strategy
+        self.rival_ai = create_detective_ai(
+            agent_type, self.difficulty, self.seed + 101, memory=self.memory, search_strategy=search_strategy
+        )
+        self._record_log(
+            "system",
+            "ai2_config",
+            f"Switched AI 2 to {self.rival_ai.name} with {search_strategy.value.upper()} search.",
+        )
+
+    def step_ai_vs_ai_turn(self) -> str:
+        """Advance one round in Mode 4 (AI vs AI Arena): AI 1 acts, then AI 2 acts."""
+        if self.mode != GameMode.AI_VS_AI or self.finished:
+            return "AI vs AI round complete."
+
+        msgs: list[str] = []
+        if self.player_result is None and self.player_obs.turn < self.max_turns:
+            act1 = self._step_ai_detective(self.assistant_ai, self.player_obs, actor="ai_1")
+            msgs.append(f"AI 1: {act1.action_type}")
+        if not self.finished and self.rival_result is None and self.rival_obs.turn < self.max_turns:
+            act2 = self._step_ai_detective(self.rival_ai, self.rival_obs, actor="ai_2")
+            msgs.append(f"AI 2: {act2.action_type}")
+
+        if not self.finished and (
+            (self.player_result is not None or self.player_obs.turn >= self.max_turns)
+            and (self.rival_result is not None or self.rival_obs.turn >= self.max_turns)
+        ):
+            self.finished = True
+            self._resolve_rival_comparison()
+
+        summary = " | ".join(msgs) if msgs else "Both AI agents have concluded."
+        self.last_dialogue = summary
+        return summary
 
     def get_player_beliefs(self) -> DetectiveBeliefState:
         return self.assistant_ai.evaluate_beliefs(self.player_obs)
@@ -288,9 +370,17 @@ class InvestigationEngine:
     # ------------------------------------------------------------------
     # Player Actions (Mode 1: Detective & Mode 3: Rival)
     # ------------------------------------------------------------------
-    def player_search_location(self, location_id: str) -> str:
+    def _check_player_turn_available(self) -> str | None:
         if self.finished or self.mode == GameMode.SUSPECT:
             return "Action unavailable in current state."
+        if self.player_obs.turn >= self.max_turns:
+            return f"Turn limit reached ({self.max_turns}/{self.max_turns}). Proceed to Accuse! to close the case."
+        return None
+
+    def player_search_location(self, location_id: str) -> str:
+        err = self._check_player_turn_available()
+        if err:
+            return err
         self.player_obs.turn += 1
         msg = self._exec_search_location(self.player_obs, "player", location_id)
         self.last_dialogue = msg
@@ -298,8 +388,9 @@ class InvestigationEngine:
         return msg
 
     def player_examine_evidence(self, evidence_id: str) -> str:
-        if self.finished or self.mode == GameMode.SUSPECT:
-            return "Action unavailable in current state."
+        err = self._check_player_turn_available()
+        if err:
+            return err
         self.player_obs.turn += 1
         msg = self._exec_examine_evidence(self.player_obs, "player", evidence_id)
         self.last_dialogue = msg
@@ -307,8 +398,9 @@ class InvestigationEngine:
         return msg
 
     def player_interrogate(self, suspect_id: str, style: QuestionStyle) -> str:
-        if self.finished or self.mode == GameMode.SUSPECT:
-            return "Action unavailable in current state."
+        err = self._check_player_turn_available()
+        if err:
+            return err
         self.player_obs.turn += 1
         msg = self._exec_interrogate(self.player_obs, "player", suspect_id, style)
         self.last_dialogue = msg
@@ -316,8 +408,9 @@ class InvestigationEngine:
         return msg
 
     def player_present_evidence(self, suspect_id: str, evidence_id: str) -> str:
-        if self.finished or self.mode == GameMode.SUSPECT:
-            return "Action unavailable in current state."
+        err = self._check_player_turn_available()
+        if err:
+            return err
         self.player_obs.turn += 1
         msg = self._exec_present_evidence(self.player_obs, "player", suspect_id, evidence_id)
         self.last_dialogue = msg
@@ -370,6 +463,8 @@ class InvestigationEngine:
     def _after_player_turn_in_rival(self) -> None:
         if self.mode != GameMode.RIVAL or self.finished:
             return
+        if self.rival_result is not None or self.rival_obs.turn >= self.max_turns:
+            return
         # Share public progress cues fairly: if player examined evidence, Rival AI hears
         # that a lead at that location drew attention (without leaking culprit)
         self.rival_obs.rival_discovered_evidence = set(self.player_obs.examined_evidence)
@@ -414,6 +509,15 @@ class InvestigationEngine:
                 if outcome == "correct":
                     self.finished = True
                     self._resolve_rival_comparison()
+            elif self.mode == GameMode.AI_VS_AI:
+                if actor == "ai_1":
+                    self.player_result = res
+                else:
+                    self.rival_result = res
+                self._record_log(actor, "accuse", reason)
+                if outcome == "correct" or (self.player_result is not None and self.rival_result is not None):
+                    self.finished = True
+                    self._resolve_rival_comparison()
             elif self.mode == GameMode.SUSPECT:
                 self.rival_result = res
                 self.finished = True
@@ -429,6 +533,16 @@ class InvestigationEngine:
         return action
 
     def _resolve_rival_comparison(self) -> None:
+        if self.player_result is None:
+            p_belief = self.get_player_beliefs()
+            self.player_result = AccusationResult(
+                accused_suspect_id=p_belief.top_suspect_id,
+                actual_culprit_id=self.bundle.truth.culprit_id,
+                outcome="inconclusive",
+                confidence=p_belief.confidence,
+                reason=f"{self.assistant_ai.name} had not finalized an accusation before {self.rival_ai.name} closed the case.",
+                actions_taken=self.player_obs.turn,
+            )
         if self.rival_result is None:
             # Rival hasn't accused yet; evaluate its current best belief
             r_belief = self.get_rival_beliefs()
@@ -609,9 +723,11 @@ class InvestigationEngine:
             "mode": self.mode.value,
             "difficulty": self.difficulty.value,
             "agent_type": self.agent_type.value,
+            "search_strategy": self.search_strategy.value,
             "player_suspect_id": self.player_suspect_id,
             "seed": self.seed,
             "max_turns": self.max_turns,
+            "ai_analysis_revealed": self.ai_analysis_revealed,
             "player_obs": self.player_obs.to_dict(),
             "rival_obs": self.rival_obs.to_dict(),
             "last_dialogue": self.last_dialogue,
@@ -628,3 +744,69 @@ class InvestigationEngine:
                 for e in self.log
             ],
         }
+
+    @staticmethod
+    def _restore_obs(obs: DetectiveObservation, data: dict[str, Any]) -> None:
+        obs.turn = int(data.get("turn", 0))
+        obs.searched_locations = set(data.get("searched_locations", []))
+        obs.discovered_evidence = set(data.get("discovered_evidence", []))
+        obs.examined_evidence = set(data.get("examined_evidence", []))
+        obs.questioned_counts = {str(k): int(v) for k, v in data.get("questioned_counts", {}).items()}
+        obs.presented_pairs = {
+            (str(p[0]), str(p[1])) for p in data.get("presented_pairs", []) if len(p) == 2
+        }
+        obs.suspect_evasion_flags = {str(k): int(v) for k, v in data.get("suspect_evasion_flags", {}).items()}
+        obs.suspect_secret_flags = {str(k): bool(v) for k, v in data.get("suspect_secret_flags", {}).items()}
+        obs.rival_discovered_evidence = set(data.get("rival_discovered_evidence", []))
+        obs.contradictions = [
+            ContradictionRecord(
+                evidence_id=str(c["evidence_id"]),
+                suspect_id=str(c["suspect_id"]),
+                claim_id=str(c["claim_id"]),
+                description=str(c["description"]),
+                severity=float(c.get("severity", 1.0)),
+            )
+            for c in data.get("contradictions", [])
+            if isinstance(c, dict)
+        ]
+        raw_claims = data.get("revealed_claims", {})
+        if isinstance(raw_claims, dict):
+            obs.revealed_claims = {
+                str(sid): [
+                    StatementClaim(
+                        id=str(cl["id"]),
+                        suspect_id=str(cl["suspect_id"]),
+                        topic=str(cl["topic"]),
+                        claim_text=str(cl["claim_text"]),
+                        truthful=bool(cl["truthful"]),
+                        contradicted_by_evidence_id=cl.get("contradicted_by_evidence_id"),
+                        reveals_if_pressed=str(cl.get("reveals_if_pressed", "")),
+                        confront_reaction=str(cl.get("confront_reaction", "")),
+                    )
+                    for cl in claims
+                    if isinstance(cl, dict)
+                ]
+                for sid, claims in raw_claims.items()
+            }
+
+    def restore_from_snapshot(self, snap: dict[str, Any]) -> None:
+        """Restore full observation, log, and UI state from a saved snapshot."""
+        if "player_obs" in snap:
+            self._restore_obs(self.player_obs, snap["player_obs"])
+        if "rival_obs" in snap:
+            self._restore_obs(self.rival_obs, snap["rival_obs"])
+        self.ai_analysis_revealed = bool(snap.get("ai_analysis_revealed", False))
+        self.last_dialogue = str(snap.get("last_dialogue", self.last_dialogue))
+        raw_log = snap.get("log", [])
+        if isinstance(raw_log, list) and raw_log:
+            self.log = [
+                InvestigationLogEntry(
+                    turn=int(e.get("turn", 0)),
+                    actor=str(e.get("actor", "system")),
+                    action_type=str(e.get("action_type", "note")),
+                    summary=str(e.get("summary", "")),
+                    details=str(e.get("details", "")),
+                )
+                for e in raw_log
+                if isinstance(e, dict)
+            ]
