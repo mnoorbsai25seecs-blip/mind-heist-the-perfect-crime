@@ -7,11 +7,14 @@ import pygame
 from mindheist.ai.difficulty import get_difficulty_profile
 from mindheist.config import (
     AIAgentType,
+    AI_MODEL_LABELS,
     APP_SUBTITLE,
     APP_TITLE,
     Difficulty,
     GameMode,
     PALETTE,
+    SEARCH_STRATEGY_LABELS,
+    SearchStrategy,
     VERSION,
     WINDOW_HEIGHT,
     WINDOW_WIDTH,
@@ -123,33 +126,39 @@ def render_main_menu(app, surface: pygame.Surface, fonts: FontCache, mouse_pos: 
 
 def render_mode_select(app, surface: pygame.Surface, fonts: FontCache, mouse_pos: tuple[int, int]) -> list[Button]:
     surface.fill(PALETTE["bg_navy"])
-    _draw_header(surface, fonts, "Select Gameplay Mode", "All three modes feature active human-vs-AI gameplay.")
+    _draw_header(surface, fonts, "Select Gameplay Mode", "Choose human-vs-AI investigation or AI-vs-AI algorithm arena.")
 
     modes = [
         (
             GameMode.DETECTIVE,
-            "MODE 1: THE DETECTIVE",
-            "Player = Detective  |  AI = 5 Suspects",
-            "Search locations, examine forensic & digital evidence, interrogate suspects using Friendly/Press/Confront tactics, spot contradictions, and make the final accusation.",
+            "MODE 1: DETECTIVE",
+            "Player vs 5 AI Suspects",
+            "Search locations, examine forensic & digital evidence, interrogate suspects (Friendly/Press/Confront), spot contradictions, and accuse.",
         ),
         (
             GameMode.SUSPECT,
-            "MODE 2: THE SUSPECT",
-            "Player = Suspect  |  AI = Detective & 4 Suspects",
-            "Assume a suspect's identity (guilty or innocent). Respond to AI Detective questioning—tell the truth, evade, conceal secrets, or deflect suspicion.",
+            "MODE 2: SUSPECT",
+            "Player vs AI Detective",
+            "Assume a suspect's identity (guilty or innocent). Respond to AI Detective questioning—tell truth, evade, conceal secrets, or challenge.",
         ),
         (
             GameMode.RIVAL,
-            "MODE 3: RIVAL INVESTIGATION",
-            "Player = Detective  |  AI = Rival Detective",
-            "Compete turn-by-turn against an AI Detective on the same public case. Both have equal legal actions and no hidden-truth access.",
+            "MODE 3: RIVAL",
+            "Player vs Rival AI",
+            "Compete turn-by-turn against a Rival AI Detective on the same public case. Both sides share equal legal actions.",
+        ),
+        (
+            GameMode.AI_VS_AI,
+            "MODE 4: AI vs AI",
+            "AI 1 vs AI 2 Arena",
+            "Watch two AI Detectives (e.g. Minimax + A* vs Baseline + BFS) compete head-to-head on the same case with live search & belief diagnostics.",
         ),
     ]
 
     buttons: list[Button] = []
-    card_w = 370
-    gap = 28
-    start_x = (WINDOW_WIDTH - (3 * card_w + 2 * gap)) // 2
+    card_w = 282
+    gap = 18
+    start_x = (WINDOW_WIDTH - (4 * card_w + 3 * gap)) // 2
 
     for i, (mode, title, roles, desc) in enumerate(modes):
         rect = pygame.Rect(start_x + i * (card_w + gap), 140, card_w, 430)
@@ -161,18 +170,18 @@ def render_mode_select(app, surface: pygame.Surface, fonts: FontCache, mouse_pos
             border_color=PALETTE["gold"] if selected else PALETTE["border"],
             border_width=2 if selected else 1,
         )
-        surface.blit(fonts.get(20, bold=True).render(title, True, PALETTE["gold"]), (rect.x + 22, rect.y + 24))
-        surface.blit(fonts.get(14, bold=True).render(roles, True, PALETTE["blue_accent"]), (rect.x + 22, rect.y + 58))
+        surface.blit(fonts.get(18, bold=True).render(title, True, PALETTE["gold"]), (rect.x + 18, rect.y + 22))
+        surface.blit(fonts.get(13, bold=True).render(roles, True, PALETTE["blue_accent"]), (rect.x + 18, rect.y + 54))
         draw_wrapped_text(
             surface,
             desc,
-            fonts.get(16),
+            fonts.get(15),
             PALETTE["text_primary"],
-            pygame.Rect(rect.x + 22, rect.y + 102, rect.width - 44, 230),
-            line_spacing=6,
+            pygame.Rect(rect.x + 18, rect.y + 92, rect.width - 36, 240),
+            line_spacing=5,
         )
         btn = Button(
-            pygame.Rect(rect.x + 22, rect.bottom - 66, rect.width - 44, 44),
+            pygame.Rect(rect.x + 18, rect.bottom - 64, rect.width - 36, 44),
             "Selected" if selected else "Choose Mode",
             lambda m=mode: app.select_mode(m),
             accent=selected,
@@ -209,7 +218,7 @@ def render_difficulty_select(app, surface: pygame.Surface, fonts: FontCache, mou
 
     for i, diff in enumerate([Difficulty.EASY, Difficulty.MEDIUM, Difficulty.HARD]):
         prof = get_difficulty_profile(diff)
-        rect = pygame.Rect(start_x + i * (card_w + gap), 140, card_w, 430)
+        rect = pygame.Rect(start_x + i * (card_w + gap), 120, card_w, 345)
         selected = app.selected_difficulty == diff
         draw_card(
             surface,
@@ -218,7 +227,7 @@ def render_difficulty_select(app, surface: pygame.Surface, fonts: FontCache, mou
             border_color=PALETTE["gold"] if selected else PALETTE["border"],
             border_width=2 if selected else 1,
         )
-        surface.blit(fonts.get(24, bold=True).render(prof.label.upper(), True, PALETTE["gold"]), (rect.x + 22, rect.y + 24))
+        surface.blit(fonts.get(22, bold=True).render(prof.label.upper(), True, PALETTE["gold"]), (rect.x + 22, rect.y + 18))
         details = (
             f"{prof.description}\n\n"
             f"• Reliability Weighting: {int(prof.reliability_weighting * 100)}%\n"
@@ -230,19 +239,54 @@ def render_difficulty_select(app, surface: pygame.Surface, fonts: FontCache, mou
         draw_wrapped_text(
             surface,
             details,
-            fonts.get(15),
+            fonts.get(14),
             PALETTE["text_primary"],
-            pygame.Rect(rect.x + 22, rect.y + 72, rect.width - 44, 270),
-            line_spacing=6,
+            pygame.Rect(rect.x + 22, rect.y + 58, rect.width - 44, 215),
+            line_spacing=4,
         )
         btn = Button(
-            pygame.Rect(rect.x + 22, rect.bottom - 66, rect.width - 44, 44),
+            pygame.Rect(rect.x + 22, rect.bottom - 58, rect.width - 44, 40),
             "Selected" if selected else f"Select {prof.label}",
             lambda d=diff: app.select_difficulty(d),
             accent=selected,
         )
         btn.draw(surface, fonts, mouse_pos)
         buttons.append(btn)
+
+    # AI Model & Search Strategy quick-selector strip
+    strip = pygame.Rect(start_x, 480, 3 * card_w + 2 * gap, 182)
+    draw_card(surface, strip, bg_color=PALETTE["bg_charcoal"], border_color=PALETTE["border"])
+    cur_model = app.get_active_agent_type()
+    cur_search = app.get_active_search_strategy()
+
+    surface.blit(fonts.get(15, bold=True).render("AI Decision Model (CS-272):", True, PALETTE["gold"]), (strip.x + 18, strip.y + 12))
+    mx = strip.x + 18
+    mw = (strip.width - 36 - 4 * 10) // 5
+    for m in (AIAgentType.IMPROVED, AIAgentType.MINIMAX, AIAgentType.EXPECTIMAX, AIAgentType.EXPECTIMINIMAX, AIAgentType.BASELINE):
+        bm = Button(
+            pygame.Rect(mx, strip.y + 38, mw, 38),
+            AI_MODEL_LABELS[m],
+            lambda mt=m: app.select_ai_model(mt),
+            selected=(cur_model == m),
+            font_size=13,
+        )
+        bm.draw(surface, fonts, mouse_pos)
+        buttons.append(bm)
+        mx += mw + 10
+
+    surface.blit(fonts.get(15, bold=True).render("Search Algorithm:", True, PALETTE["blue_accent"]), (strip.x + 18, strip.y + 92))
+    sx = strip.x + 18
+    for s_alg in (SearchStrategy.ASTAR, SearchStrategy.GREEDY, SearchStrategy.UCS, SearchStrategy.BFS, SearchStrategy.DFS):
+        bs = Button(
+            pygame.Rect(sx, strip.y + 118, mw, 38),
+            SEARCH_STRATEGY_LABELS[s_alg],
+            lambda sa=s_alg: app.select_search_strategy(sa),
+            selected=(cur_search == s_alg),
+            font_size=13,
+        )
+        bs.draw(surface, fonts, mouse_pos)
+        buttons.append(bs)
+        sx += mw + 10
 
     back = Button(pygame.Rect(48, WINDOW_HEIGHT - 74, 150, 44), "← Back", lambda: app.navigate("mode_select"))
     nxt = Button(
@@ -425,34 +469,61 @@ def render_case_briefing(app, surface: pygame.Surface, fonts: FontCache, mouse_p
 
 def render_settings(app, surface: pygame.Surface, fonts: FontCache, mouse_pos: tuple[int, int]) -> list[Button]:
     surface.fill(PALETTE["bg_navy"])
-    _draw_header(surface, fonts, "Settings & AI Configuration", "Customize AI strategy, hints, and interface options.")
+    _draw_header(surface, fonts, "Settings & AI Configuration", "Customize AI decision model, search algorithm, hints, and interface options.")
 
-    card = pygame.Rect(48, 130, WINDOW_WIDTH - 96, 500)
+    card = pygame.Rect(48, 120, WINDOW_WIDTH - 96, 535)
     draw_card(surface, card, bg_color=PALETTE["bg_charcoal"], border_color=PALETTE["border"])
 
     buttons: list[Button] = []
-    surface.blit(fonts.get(20, bold=True).render("Detective AI Strategy (Assistant & Rival)", True, PALETTE["gold"]), (card.x + 28, card.y + 28))
-    cur_agent = app.settings["ai_agent"]
-    b_imp = Button(
-        pygame.Rect(card.x + 28, card.y + 68, 300, 46),
-        "Improved Bayesian Info-Gain AI",
-        lambda: app.update_setting("ai_agent", AIAgentType.IMPROVED.value),
-        selected=cur_agent == AIAgentType.IMPROVED.value,
+    surface.blit(fonts.get(19, bold=True).render("Detective AI Model (Assistant & Rival)", True, PALETTE["gold"]), (card.x + 28, card.y + 22))
+    cur_agent = app.get_active_agent_type()
+    model_order = (
+        AIAgentType.IMPROVED,
+        AIAgentType.MINIMAX,
+        AIAgentType.EXPECTIMAX,
+        AIAgentType.EXPECTIMINIMAX,
+        AIAgentType.BASELINE,
     )
-    b_base = Button(
-        pygame.Rect(card.x + 348, card.y + 68, 300, 46),
-        "Baseline Rule-Based AI",
-        lambda: app.update_setting("ai_agent", AIAgentType.BASELINE.value),
-        selected=cur_agent == AIAgentType.BASELINE.value,
-    )
-    b_imp.draw(surface, fonts, mouse_pos)
-    b_base.draw(surface, fonts, mouse_pos)
-    buttons.extend([b_imp, b_base])
+    bw = (card.width - 56 - 4 * 12) // 5
+    bx = card.x + 28
+    for m in model_order:
+        bm = Button(
+            pygame.Rect(bx, card.y + 58, bw, 44),
+            AI_MODEL_LABELS[m],
+            lambda mt=m: app.select_ai_model(mt),
+            selected=(cur_agent == m),
+            font_size=13,
+        )
+        bm.draw(surface, fonts, mouse_pos)
+        buttons.append(bm)
+        bx += bw + 12
 
-    surface.blit(fonts.get(20, bold=True).render("Interface Preferences", True, PALETTE["gold"]), (card.x + 28, card.y + 150))
+    surface.blit(fonts.get(19, bold=True).render("Investigation Search Algorithm (CS-272)", True, PALETTE["gold"]), (card.x + 28, card.y + 126))
+    cur_search = app.get_active_search_strategy()
+    search_order = (
+        SearchStrategy.ASTAR,
+        SearchStrategy.GREEDY,
+        SearchStrategy.UCS,
+        SearchStrategy.BFS,
+        SearchStrategy.DFS,
+    )
+    sx = card.x + 28
+    for s_alg in search_order:
+        bs = Button(
+            pygame.Rect(sx, card.y + 162, bw, 44),
+            SEARCH_STRATEGY_LABELS[s_alg],
+            lambda sa=s_alg: app.select_search_strategy(sa),
+            selected=(cur_search == s_alg),
+            font_size=13,
+        )
+        bs.draw(surface, fonts, mouse_pos)
+        buttons.append(bs)
+        sx += bw + 12
+
+    surface.blit(fonts.get(19, bold=True).render("Interface Preferences", True, PALETTE["gold"]), (card.x + 28, card.y + 232))
     hints_on = bool(app.settings.get("show_ai_hints", True))
     b_hints = Button(
-        pygame.Rect(card.x + 28, card.y + 190, 300, 46),
+        pygame.Rect(card.x + 28, card.y + 268, 300, 44),
         f"AI Reasoning Hints: {'ON' if hints_on else 'OFF'}",
         lambda: app.update_setting("show_ai_hints", not hints_on),
         selected=hints_on,
@@ -462,7 +533,7 @@ def render_settings(app, surface: pygame.Surface, fonts: FontCache, mouse_pos: t
 
     sfx_on = bool(app.settings.get("sound_effects", True))
     b_sfx = Button(
-        pygame.Rect(card.x + 348, card.y + 190, 300, 46),
+        pygame.Rect(card.x + 348, card.y + 268, 300, 44),
         f"UI Feedback Chimes: {'ON' if sfx_on else 'OFF'}",
         lambda: app.update_setting("sound_effects", not sfx_on),
         selected=sfx_on,
@@ -471,10 +542,11 @@ def render_settings(app, surface: pygame.Surface, fonts: FontCache, mouse_pos: t
     buttons.append(b_sfx)
 
     note = (
-        "Portability Note: All settings and saves are stored locally in relative ./saves/ JSON files. "
-        "No internet connection or external database is required."
+        "CS-272 AI Models & Search: You can also switch AI Models (Bayesian+RL, Minimax α-β, Expectimax, Expectiminimax, Baseline) "
+        "and Search Algorithms (A*, Greedy Best-First, UCS, BFS, DFS) live inside an active investigation from the AI Summary / AI Detective tab.\n\n"
+        "Portability Note: All settings and saves are stored locally in relative ./saves/ JSON files."
     )
-    draw_wrapped_text(surface, note, fonts.get(15), PALETTE["text_muted"], pygame.Rect(card.x + 28, card.y + 280, card.width - 56, 80))
+    draw_wrapped_text(surface, note, fonts.get(14), PALETTE["text_muted"], pygame.Rect(card.x + 28, card.y + 340, card.width - 56, 130))
 
     back = Button(pygame.Rect(48, WINDOW_HEIGHT - 74, 160, 44), "← Main Menu", lambda: app.navigate("main_menu"), accent=True)
     back.draw(surface, fonts, mouse_pos)

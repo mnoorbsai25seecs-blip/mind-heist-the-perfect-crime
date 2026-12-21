@@ -4,7 +4,17 @@ from __future__ import annotations
 
 import pygame
 
-from mindheist.config import GameMode, PALETTE, QuestionStyle, WINDOW_HEIGHT, WINDOW_WIDTH
+from mindheist.config import (
+    AIAgentType,
+    AI_MODEL_LABELS,
+    GameMode,
+    PALETTE,
+    QuestionStyle,
+    SEARCH_STRATEGY_LABELS,
+    SearchStrategy,
+    WINDOW_HEIGHT,
+    WINDOW_WIDTH,
+)
 from mindheist.ui.theme import (
     Button,
     FontCache,
@@ -23,11 +33,14 @@ def draw_play_nav(app, surface: pygame.Surface, fonts: FontCache, mouse_pos: tup
     pygame.draw.line(surface, PALETTE["border"], (0, 94), (WINDOW_WIDTH, 94), 1)
 
     turn_val = eng.rival_obs.turn if eng.mode == GameMode.SUSPECT else eng.player_obs.turn
+    model_lbl = AI_MODEL_LABELS.get(eng.agent_type, eng.agent_type.value)
+    search_lbl = eng.search_strategy.value.upper()
     status = (
-        f"{eng.bundle.public.title}   |   Mode: {eng.mode.value.title()}   |   "
-        f"Difficulty: {eng.difficulty.value.title()}   |   Turn: {turn_val}/{eng.max_turns}"
+        f"{eng.bundle.public.title}  |  {eng.mode.value.title()}  |  "
+        f"{eng.difficulty.value.title()}  |  Turn {turn_val}/{eng.max_turns}  |  "
+        f"AI: {model_lbl} ({search_lbl})"
     )
-    surface.blit(fonts.get(15, bold=True).render(status, True, PALETTE["gold"]), (24, 10))
+    surface.blit(fonts.get(14, bold=True).render(status, True, PALETTE["gold"]), (24, 11))
 
     buttons: list[Button] = []
     # Top-right utility buttons: Save & Exit
@@ -44,6 +57,12 @@ def draw_play_nav(app, surface: pygame.Surface, fonts: FontCache, mouse_pos: tup
             ("evidence_board", "Case Board"),
             ("investigation_log", "Log"),
             ("ai_reasoning", "AI Detective"),
+        ]
+    elif eng.mode == GameMode.AI_VS_AI:
+        tabs = [
+            ("ai_vs_ai", "AI vs AI Arena"),
+            ("evidence_board", "Case Board"),
+            ("investigation_log", "Match Log"),
         ]
     else:
         tabs = [
@@ -475,58 +494,101 @@ def render_investigation_log(app, surface: pygame.Surface, fonts: FontCache, mou
     return buttons
 
 
+def _draw_ai_config_bar(app, surface: pygame.Surface, fonts: FontCache, mouse_pos: tuple[int, int]) -> list[Button]:
+    """In-game live switcher for AI Decision Model & Search Algorithm."""
+    eng = app.engine
+    bar = pygame.Rect(28, 106, WINDOW_WIDTH - 56, 98)
+    draw_card(surface, bar, bg_color=PALETTE["bg_charcoal"], border_color=PALETTE["gold_dim"])
+    btns: list[Button] = []
+
+    surface.blit(fonts.get(13, bold=True).render("AI Model:", True, PALETTE["gold"]), (bar.x + 14, bar.y + 16))
+    mw = (bar.width - 130 - 4 * 8) // 5
+    mx = bar.x + 110
+    for m in (AIAgentType.IMPROVED, AIAgentType.MINIMAX, AIAgentType.EXPECTIMAX, AIAgentType.EXPECTIMINIMAX, AIAgentType.BASELINE):
+        bm = Button(
+            pygame.Rect(mx, bar.y + 10, mw, 34),
+            AI_MODEL_LABELS[m],
+            lambda mt=m: app.select_ai_model(mt),
+            selected=(eng.agent_type == m),
+            font_size=12,
+        )
+        bm.draw(surface, fonts, mouse_pos)
+        btns.append(bm)
+        mx += mw + 8
+
+    surface.blit(fonts.get(13, bold=True).render("Search Type:", True, PALETTE["blue_accent"]), (bar.x + 14, bar.y + 58))
+    sx = bar.x + 110
+    for s_alg in (SearchStrategy.ASTAR, SearchStrategy.GREEDY, SearchStrategy.UCS, SearchStrategy.BFS, SearchStrategy.DFS):
+        bs = Button(
+            pygame.Rect(sx, bar.y + 52, mw, 34),
+            SEARCH_STRATEGY_LABELS[s_alg],
+            lambda sa=s_alg: app.select_search_strategy(sa),
+            selected=(eng.search_strategy == s_alg),
+            font_size=12,
+        )
+        bs.draw(surface, fonts, mouse_pos)
+        btns.append(bs)
+        sx += mw + 8
+
+    return btns
+
+
 def render_ai_reasoning(app, surface: pygame.Surface, fonts: FontCache, mouse_pos: tuple[int, int]) -> list[Button]:
     surface.fill(PALETTE["bg_navy"])
     buttons = draw_play_nav(app, surface, fonts, mouse_pos)
+    buttons.extend(_draw_ai_config_bar(app, surface, fonts, mouse_pos))
     eng = app.engine
 
     # Privacy Gate: AI suspicion, rankings, and reasoning are HIDDEN by default
     if not eng.ai_analysis_revealed:
-        gate = pygame.Rect(160, 180, WINDOW_WIDTH - 320, 340)
+        gate = pygame.Rect(160, 230, WINDOW_WIDTH - 320, 330)
         draw_card(surface, gate, bg_color=PALETTE["bg_charcoal"], border_color=PALETTE["gold_dim"], border_width=2)
-        surface.blit(fonts.get(24, bold=True).render("AI Analysis Hidden", True, PALETTE["gold"]), (gate.x + 36, gate.y + 34))
+        surface.blit(fonts.get(24, bold=True).render("AI Analysis Hidden", True, PALETTE["gold"]), (gate.x + 36, gate.y + 30))
         warning = (
             "Revealing AI analysis may expose investigation information.\n\n"
             "By default, AI suspicion percentages, suspect rankings, and internal reasoning are hidden "
-            "to preserve fair, immersive detective gameplay. Click below only if you wish to inspect "
-            "the AI's current estimates and strategic rationale."
+            "to preserve fair, immersive detective gameplay. You can still switch AI Models and Search "
+            "Algorithms above at any time, or click below to inspect the AI's current estimates."
         )
         draw_wrapped_text(
             surface,
             warning,
-            fonts.get(16),
+            fonts.get(15),
             PALETTE["text_primary"],
-            pygame.Rect(gate.x + 36, gate.y + 84, gate.width - 72, 160),
+            pygame.Rect(gate.x + 36, gate.y + 78, gate.width - 72, 160),
             line_spacing=6,
         )
         b_reveal = Button(
-            pygame.Rect(gate.centerx - 150, gate.bottom - 76, 300, 48),
+            pygame.Rect(gate.centerx - 150, gate.bottom - 72, 300, 46),
             "REVEAL AI ANALYSIS",
             app.toggle_ai_analysis,
             danger=True,
-            font_size=17,
+            font_size=16,
         )
         b_reveal.draw(surface, fonts, mouse_pos)
         buttons.append(b_reveal)
         return buttons
 
+    obs = eng.rival_obs if eng.mode in (GameMode.SUSPECT, GameMode.RIVAL) else eng.player_obs
+    ai_agent = eng.rival_ai if eng.mode in (GameMode.SUSPECT, GameMode.RIVAL) else eng.assistant_ai
+    next_act = ai_agent.choose_action(obs)
     beliefs = eng.get_rival_beliefs() if eng.mode in (GameMode.SUSPECT, GameMode.RIVAL) else eng.get_player_beliefs()
-    title = "Rival AI Detective Beliefs" if eng.mode == GameMode.RIVAL else ("AI Detective Reasoning" if eng.mode == GameMode.SUSPECT else f"AI Analysis ({eng.assistant_ai.name})")
+    title = "Rival AI Detective Beliefs" if eng.mode == GameMode.RIVAL else ("AI Detective Reasoning" if eng.mode == GameMode.SUSPECT else f"AI Analysis ({ai_agent.name})")
 
-    left = pygame.Rect(28, 112, 600, WINDOW_HEIGHT - 140)
+    left = pygame.Rect(28, 216, 600, WINDOW_HEIGHT - 236)
     draw_card(surface, left, bg_color=PALETTE["bg_charcoal"], border_color=PALETTE["border"])
-    surface.blit(fonts.get(20, bold=True).render(title, True, PALETTE["gold"]), (left.x + 22, left.y + 18))
-    draw_wrapped_text(surface, beliefs.last_decision_summary, fonts.get(13), PALETTE["blue_accent"], pygame.Rect(left.x + 22, left.y + 50, left.width - 44, 42))
+    surface.blit(fonts.get(19, bold=True).render(title, True, PALETTE["gold"]), (left.x + 20, left.y + 14))
+    draw_wrapped_text(surface, beliefs.last_decision_summary, fonts.get(13), PALETTE["blue_accent"], pygame.Rect(left.x + 20, left.y + 44, left.width - 40, 38))
 
-    sy = left.y + 104
+    sy = left.y + 92
     for s in eng.bundle.public.suspects:
         p = beliefs.suspicion.get(s.id, 0.2)
-        surface.blit(fonts.get(15, bold=True).render(f"{s.name}: {p:.1%}", True, PALETTE["text_primary"]), (left.x + 22, sy))
-        draw_progress_bar(surface, pygame.Rect(left.x + 22, sy + 24, left.width - 44, 16), p)
-        sy += 66
+        surface.blit(fonts.get(14, bold=True).render(f"{s.name}: {p:.1%}", True, PALETTE["text_primary"]), (left.x + 20, sy))
+        draw_progress_bar(surface, pygame.Rect(left.x + 20, sy + 20, left.width - 40, 14), p)
+        sy += 54
 
     b_hide = Button(
-        pygame.Rect(left.x + 22, left.bottom - 58, 220, 40),
+        pygame.Rect(left.x + 20, left.bottom - 50, 200, 36),
         "Hide AI Analysis",
         app.toggle_ai_analysis,
         accent=True,
@@ -535,24 +597,46 @@ def render_ai_reasoning(app, surface: pygame.Surface, fonts: FontCache, mouse_po
     b_hide.draw(surface, fonts, mouse_pos)
     buttons.append(b_hide)
 
-    right = pygame.Rect(648, 112, WINDOW_WIDTH - 676, WINDOW_HEIGHT - 140)
+    right = pygame.Rect(648, 216, WINDOW_WIDTH - 676, WINDOW_HEIGHT - 236)
     draw_card(surface, right, bg_color=PALETTE["bg_charcoal"], border_color=PALETTE["border"])
-    surface.blit(fonts.get(18, bold=True).render("Grounded Reasoning & Priorities", True, PALETTE["gold"]), (right.x + 22, right.y + 18))
-    obs = eng.rival_obs if eng.mode in (GameMode.SUSPECT, GameMode.RIVAL) else eng.player_obs
-    ai_agent = eng.rival_ai if eng.mode in (GameMode.SUSPECT, GameMode.RIVAL) else eng.assistant_ai
-    next_act = ai_agent.choose_action(obs)
+    surface.blit(fonts.get(18, bold=True).render("Search & Decision-Tree Diagnostics", True, PALETTE["gold"]), (right.x + 20, right.y + 14))
+
+    diag = getattr(ai_agent, "last_diagnostics", {}) or beliefs.diagnostics
+    diag_lines = []
+    if diag:
+        path_txt = " -> ".join(diag.get("path_preview", [])[:3]) or "Direct"
+        diag_lines.append(
+            f"Search: {diag.get('search', eng.search_strategy.value)} | Expanded: {diag.get('nodes_expanded', 0)} | Frontier: {diag.get('frontier_size', 0)}"
+        )
+        diag_lines.append(f"Planned Path: {path_txt}")
+        if "pruned_branches" in diag:
+            diag_lines.append(f"Minimax α-β: {diag.get('tree_nodes', 0)} tree nodes | Pruned: {diag.get('pruned_branches', 0)} | U={diag.get('tree_value', 0)}")
+        elif "chance_branches" in diag:
+            diag_lines.append(f"Tree Nodes: {diag.get('tree_nodes', 0)} | Chance Branches: {diag.get('chance_branches', 0)} | Value={diag.get('tree_value', 0)}")
+        elif "total_f" in diag:
+            diag_lines.append(f"Heuristic: f={diag.get('total_f', 0):.2f} (g={diag.get('cost_g', 0):.2f}, h={diag.get('heuristic_h', 0):.2f})")
+
+    draw_wrapped_text(
+        surface,
+        "\n".join(diag_lines) if diag_lines else "Run an action to populate search diagnostics.",
+        fonts.get(13),
+        PALETTE["green_muted"],
+        pygame.Rect(right.x + 20, right.y + 44, right.width - 40, 68),
+        line_spacing=4,
+    )
+
     draw_wrapped_text(
         surface,
         f"Next Priority: {next_act.rationale}",
-        fonts.get(14, bold=True),
+        fonts.get(13, bold=True),
         PALETTE["gold"],
-        pygame.Rect(right.x + 22, right.y + 54, right.width - 44, 70),
+        pygame.Rect(right.x + 20, right.y + 116, right.width - 40, 56),
     )
 
-    ry = right.y + 134
-    for step in beliefs.reasoning_steps:
-        draw_wrapped_text(surface, f"• {step}", fonts.get(14), PALETTE["text_primary"], pygame.Rect(right.x + 22, ry, right.width - 44, 52))
-        ry += 56
+    ry = right.y + 180
+    for step in beliefs.reasoning_steps[:5]:
+        draw_wrapped_text(surface, f"• {step}", fonts.get(13), PALETTE["text_primary"], pygame.Rect(right.x + 20, ry, right.width - 40, 44))
+        ry += 46
     return buttons
 
 
@@ -605,6 +689,146 @@ def render_final_accusation(app, surface: pygame.Surface, fonts: FontCache, mous
     return buttons
 
 
+def _draw_arena_agent_panel(
+    app,
+    surface: pygame.Surface,
+    fonts: FontCache,
+    mouse_pos: tuple[int, int],
+    rect: pygame.Rect,
+    title: str,
+    ai_agent,
+    obs,
+    cur_model: AIAgentType,
+    cur_search: SearchStrategy,
+    on_model,
+    on_search,
+    accent_color: tuple[int, int, int],
+    result,
+) -> list[Button]:
+    draw_card(surface, rect, bg_color=PALETTE["bg_charcoal"], border_color=accent_color, border_width=2)
+    btns: list[Button] = []
+
+    surface.blit(fonts.get(18, bold=True).render(f"{title}: {ai_agent.name}", True, accent_color), (rect.x + 16, rect.y + 12))
+    status_str = f"Turn {obs.turn}/{obs.max_turns}  |  Clues: {len(obs.examined_evidence)}/{len(obs.discovered_evidence)}  |  Contradictions: {len(obs.contradictions)}"
+    surface.blit(fonts.get(13).render(status_str, True, PALETTE["text_muted"]), (rect.x + 16, rect.y + 38))
+
+    # Model switcher row
+    mw = (rect.width - 32 - 4 * 6) // 5
+    mx = rect.x + 16
+    for m in (AIAgentType.IMPROVED, AIAgentType.MINIMAX, AIAgentType.EXPECTIMAX, AIAgentType.EXPECTIMINIMAX, AIAgentType.BASELINE):
+        bm = Button(
+            pygame.Rect(mx, rect.y + 62, mw, 30),
+            AI_MODEL_LABELS[m].split(" ")[0],
+            lambda mt=m: on_model(mt),
+            selected=(cur_model == m),
+            font_size=11,
+        )
+        bm.draw(surface, fonts, mouse_pos)
+        btns.append(bm)
+        mx += mw + 6
+
+    # Search switcher row
+    sx = rect.x + 16
+    for s_alg in (SearchStrategy.ASTAR, SearchStrategy.GREEDY, SearchStrategy.UCS, SearchStrategy.BFS, SearchStrategy.DFS):
+        bs = Button(
+            pygame.Rect(sx, rect.y + 98, mw, 28),
+            s_alg.value.upper(),
+            lambda sa=s_alg: on_search(sa),
+            selected=(cur_search == s_alg),
+            font_size=11,
+        )
+        bs.draw(surface, fonts, mouse_pos)
+        btns.append(bs)
+        sx += mw + 6
+
+    beliefs = ai_agent.evaluate_beliefs(obs)
+    sy = rect.y + 140
+    for s in obs.case.suspects:
+        p = beliefs.suspicion.get(s.id, 0.2)
+        surface.blit(fonts.get(13, bold=True).render(f"{s.name}: {p:.1%}", True, PALETTE["text_primary"]), (rect.x + 16, sy))
+        draw_progress_bar(surface, pygame.Rect(rect.x + 16, sy + 18, rect.width - 32, 12), p, fill_color=accent_color)
+        sy += 42
+
+    diag = getattr(ai_agent, "last_diagnostics", {}) or beliefs.diagnostics
+    if diag:
+        path_txt = " -> ".join(diag.get("path_preview", [])[:2]) or "Direct"
+        d_txt = f"Search: {diag.get('search', cur_search.value)} | Expanded: {diag.get('nodes_expanded', 0)} | {path_txt}"
+    else:
+        d_txt = beliefs.last_decision_summary
+    draw_wrapped_text(surface, d_txt, fonts.get(13), PALETTE["green_muted"], pygame.Rect(rect.x + 16, sy + 8, rect.width - 32, 46))
+
+    if result is not None:
+        res_color = PALETTE["green_muted"] if result.outcome == "correct" else PALETTE["red_muted"]
+        draw_wrapped_text(surface, f"FINAL: {result.reason}", fonts.get(13, bold=True), res_color, pygame.Rect(rect.x + 16, rect.bottom - 52, rect.width - 32, 44))
+    return btns
+
+
+def render_ai_vs_ai_arena(app, surface: pygame.Surface, fonts: FontCache, mouse_pos: tuple[int, int]) -> list[Button]:
+    surface.fill(PALETTE["bg_navy"])
+    buttons = draw_play_nav(app, surface, fonts, mouse_pos)
+    eng = app.engine
+
+    # Controls bar
+    ctrl = pygame.Rect(28, 106, WINDOW_WIDTH - 56, 56)
+    draw_card(surface, ctrl, bg_color=PALETTE["bg_charcoal"], border_color=PALETTE["border"])
+    b_step = Button(
+        pygame.Rect(ctrl.x + 16, ctrl.y + 10, 170, 36),
+        "Step Next Turn",
+        app.step_ai_vs_ai,
+        accent=True,
+        disabled=eng.finished,
+        font_size=14,
+    )
+    b_auto = Button(
+        pygame.Rect(ctrl.x + 200, ctrl.y + 10, 180, 36),
+        "Pause Auto-Play" if app.ai_vs_ai_autoplay else "Auto-Play Match",
+        app.toggle_ai_vs_ai_autoplay,
+        selected=app.ai_vs_ai_autoplay,
+        disabled=eng.finished,
+        font_size=14,
+    )
+    b_step.draw(surface, fonts, mouse_pos)
+    b_auto.draw(surface, fonts, mouse_pos)
+    buttons.extend([b_step, b_auto])
+
+    if eng.finished:
+        b_res = Button(
+            pygame.Rect(ctrl.right - 220, ctrl.y + 10, 204, 36),
+            "View Final Verdict →",
+            lambda: app.navigate("results"),
+            accent=True,
+            font_size=14,
+        )
+        b_res.draw(surface, fonts, mouse_pos)
+        buttons.append(b_res)
+    else:
+        surface.blit(fonts.get(14).render(eng.last_dialogue[:78], True, PALETTE["text_primary"]), (ctrl.x + 400, ctrl.y + 18))
+
+    panel_w = (WINDOW_WIDTH - 76) // 2
+    left_rect = pygame.Rect(28, 174, panel_w, WINDOW_HEIGHT - 194)
+    right_rect = pygame.Rect(48 + panel_w, 174, panel_w, WINDOW_HEIGHT - 194)
+
+    buttons.extend(
+        _draw_arena_agent_panel(
+            app, surface, fonts, mouse_pos, left_rect,
+            "AI 1", eng.assistant_ai, eng.player_obs,
+            eng.agent_type, eng.search_strategy,
+            app.select_ai_model, app.select_search_strategy,
+            PALETTE["blue_accent"], eng.player_result,
+        )
+    )
+    buttons.extend(
+        _draw_arena_agent_panel(
+            app, surface, fonts, mouse_pos, right_rect,
+            "AI 2", eng.rival_ai, eng.rival_obs,
+            eng.ai2_agent_type, eng.ai2_search_strategy,
+            app.select_ai2_model, app.select_ai2_search_strategy,
+            PALETTE["gold"], eng.rival_result,
+        )
+    )
+    return buttons
+
+
 def render_results(app, surface: pygame.Surface, fonts: FontCache, mouse_pos: tuple[int, int]) -> list[Button]:
     surface.fill(PALETTE["bg_navy"])
     eng = app.engine
@@ -616,19 +840,35 @@ def render_results(app, surface: pygame.Surface, fonts: FontCache, mouse_pos: tu
         surface,
         card,
         bg_color=PALETTE["bg_charcoal"],
-        border_color=PALETTE["green_muted"] if won else PALETTE["red_muted"],
+        border_color=PALETTE["green_muted"] if (won or eng.mode == GameMode.AI_VS_AI) else PALETTE["red_muted"],
         border_width=2,
     )
 
-    banner = "CASE SOLVED — VICTORY!" if won else ("DRAW / INCONCLUSIVE" if eng.winner == "draw" else "INVESTIGATION FAILED")
-    surface.blit(fonts.get(30, bold=True).render(banner, True, PALETTE["green_muted"] if won else PALETTE["red_muted"]), (card.x + 32, card.y + 26))
+    if eng.mode == GameMode.AI_VS_AI:
+        if eng.winner == "player":
+            banner = f"AI 1 WINS — {eng.assistant_ai.name}!"
+        elif eng.winner == "ai":
+            banner = f"AI 2 WINS — {eng.rival_ai.name}!"
+        else:
+            banner = "AI vs AI — DRAW / INCONCLUSIVE"
+        banner_col = PALETTE["gold"]
+    else:
+        banner = "CASE SOLVED — VICTORY!" if won else ("DRAW / INCONCLUSIVE" if eng.winner == "draw" else "INVESTIGATION FAILED")
+        banner_col = PALETTE["green_muted"] if won else PALETTE["red_muted"]
+    surface.blit(fonts.get(30, bold=True).render(banner, True, banner_col), (card.x + 32, card.y + 26))
     surface.blit(fonts.get(18, bold=True).render(f"True Culprit: {culprit.name} ({culprit.role})", True, PALETTE["gold"]), (card.x + 32, card.y + 72))
 
     body_lines: list[str] = []
-    if eng.player_result:
-        body_lines.append(f"Outcome: {eng.player_result.reason} (Actions: {eng.player_result.actions_taken})")
-    if eng.mode == GameMode.RIVAL and eng.rival_result:
-        body_lines.append(f"Rival AI Result: {eng.rival_result.reason} (Actions: {eng.rival_result.actions_taken})")
+    if eng.mode == GameMode.AI_VS_AI:
+        if eng.player_result:
+            body_lines.append(f"AI 1 ({eng.assistant_ai.name} / {eng.search_strategy.value.upper()}): {eng.player_result.reason} (Turns: {eng.player_result.actions_taken})")
+        if eng.rival_result:
+            body_lines.append(f"AI 2 ({eng.rival_ai.name} / {eng.ai2_search_strategy.value.upper()}): {eng.rival_result.reason} (Turns: {eng.rival_result.actions_taken})")
+    else:
+        if eng.player_result:
+            body_lines.append(f"Outcome: {eng.player_result.reason} (Actions: {eng.player_result.actions_taken})")
+        if eng.mode == GameMode.RIVAL and eng.rival_result:
+            body_lines.append(f"Rival AI Result: {eng.rival_result.reason} (Actions: {eng.rival_result.actions_taken})")
     body_lines.append("")
     body_lines.append(f"Solution Summary: {eng.bundle.truth.solution_summary}")
     body_lines.append("")

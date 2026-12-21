@@ -10,11 +10,14 @@ from mindheist.case_generator import generate_case
 from mindheist.case_loader import load_all_cases
 from mindheist.config import (
     AIAgentType,
+    AI_MODEL_LABELS,
     APP_TITLE,
     Difficulty,
     FPS,
     GameMode,
     QuestionStyle,
+    SEARCH_STRATEGY_LABELS,
+    SearchStrategy,
     SuspectResponseType,
     WINDOW_HEIGHT,
     WINDOW_WIDTH,
@@ -39,6 +42,7 @@ from mindheist.ui.screens_menu import (
 )
 from mindheist.ui.screens_play import (
     render_ai_reasoning,
+    render_ai_vs_ai_arena,
     render_evidence_board,
     render_evidence_detail,
     render_final_accusation,
@@ -65,6 +69,7 @@ SCREEN_RENDERERS = {
     "interrogation": render_interrogation,
     "investigation_log": render_investigation_log,
     "ai_reasoning": render_ai_reasoning,
+    "ai_vs_ai": render_ai_vs_ai_arena,
     "final_accusation": render_final_accusation,
     "results": render_results,
     "settings": render_settings,
@@ -103,6 +108,8 @@ class MindHeistApp:
         self.selected_suspect_id = self.cases[0].public.suspects[0].id
         self.selected_evidence_id: str | None = None
         self.active_buttons: list[Button] = []
+        self.ai_vs_ai_autoplay: bool = False
+        self._ai_vs_ai_timer_ms: int = 0
 
     def navigate(self, screen_name: str) -> None:
         if screen_name in SCREEN_RENDERERS:
@@ -171,6 +178,75 @@ class MindHeistApp:
         self.trainer.memory = self.memory
         self.toast.show("Learned AI memory reset.", is_warning=True)
 
+    def get_active_agent_type(self) -> AIAgentType:
+        raw = self.settings.get("ai_agent", AIAgentType.IMPROVED.value)
+        try:
+            return AIAgentType(raw)
+        except ValueError:
+            return AIAgentType.IMPROVED
+
+    def get_active_search_strategy(self) -> SearchStrategy:
+        raw = self.settings.get("search_strategy", SearchStrategy.ASTAR.value)
+        try:
+            return SearchStrategy(raw)
+        except ValueError:
+            return SearchStrategy.ASTAR
+
+    def select_ai_model(self, agent_type: AIAgentType) -> None:
+        self.settings["ai_agent"] = agent_type.value
+        save_settings(self.settings)
+        if self.engine is not None and not self.engine.finished:
+            self.engine.set_ai_config(agent_type, self.get_active_search_strategy())
+        self.toast.show(f"AI Model: {AI_MODEL_LABELS.get(agent_type, agent_type.value)}")
+
+    def select_search_strategy(self, strategy: SearchStrategy) -> None:
+        self.settings["search_strategy"] = strategy.value
+        save_settings(self.settings)
+        if self.engine is not None and not self.engine.finished:
+            self.engine.set_ai_config(self.get_active_agent_type(), strategy)
+        self.toast.show(f"Search: {SEARCH_STRATEGY_LABELS.get(strategy, strategy.value)}")
+
+    def get_ai2_agent_type(self) -> AIAgentType:
+        raw = self.settings.get("ai2_agent", AIAgentType.BASELINE.value)
+        try:
+            return AIAgentType(raw)
+        except ValueError:
+            return AIAgentType.BASELINE
+
+    def get_ai2_search_strategy(self) -> SearchStrategy:
+        raw = self.settings.get("ai2_search", SearchStrategy.BFS.value)
+        try:
+            return SearchStrategy(raw)
+        except ValueError:
+            return SearchStrategy.BFS
+
+    def select_ai2_model(self, agent_type: AIAgentType) -> None:
+        self.settings["ai2_agent"] = agent_type.value
+        save_settings(self.settings)
+        if self.engine is not None and not self.engine.finished:
+            self.engine.set_ai2_config(agent_type, self.get_ai2_search_strategy())
+        self.toast.show(f"AI 2 Model: {AI_MODEL_LABELS.get(agent_type, agent_type.value)}")
+
+    def select_ai2_search_strategy(self, strategy: SearchStrategy) -> None:
+        self.settings["ai2_search"] = strategy.value
+        save_settings(self.settings)
+        if self.engine is not None and not self.engine.finished:
+            self.engine.set_ai2_config(self.get_ai2_agent_type(), strategy)
+        self.toast.show(f"AI 2 Search: {SEARCH_STRATEGY_LABELS.get(strategy, strategy.value)}")
+
+    def step_ai_vs_ai(self) -> None:
+        if not self.engine or self.engine.mode != GameMode.AI_VS_AI:
+            return
+        msg = self.engine.step_ai_vs_ai_turn()
+        self.toast.show(msg)
+        if self.engine.finished:
+            self.ai_vs_ai_autoplay = False
+
+    def toggle_ai_vs_ai_autoplay(self) -> None:
+        self.ai_vs_ai_autoplay = not self.ai_vs_ai_autoplay
+        self._ai_vs_ai_timer_ms = 0
+        self.toast.show("AI vs AI Auto-Play ON" if self.ai_vs_ai_autoplay else "AI vs AI Auto-Play Paused")
+
     def update_setting(self, key: str, value) -> None:
         self.settings[key] = value
         save_settings(self.settings)
@@ -178,7 +254,8 @@ class MindHeistApp:
 
     def start_new_investigation(self) -> None:
         bundle = self.cases[self.selected_case_index]
-        agent_type = AIAgentType(self.settings.get("ai_agent", AIAgentType.IMPROVED.value))
+        agent_type = self.get_active_agent_type()
+        search_strategy = self.get_active_search_strategy()
         self.engine = InvestigationEngine(
             bundle=bundle,
             mode=self.selected_mode,
@@ -187,11 +264,18 @@ class MindHeistApp:
             player_suspect_id=self.selected_player_suspect_id,
             seed=42 + self.selected_case_index,
             memory=self.memory,
+            search_strategy=search_strategy,
+            ai2_agent_type=self.get_ai2_agent_type(),
+            ai2_search_strategy=self.get_ai2_search_strategy(),
         )
+        self.ai_vs_ai_autoplay = False
+        self._ai_vs_ai_timer_ms = 0
         self.selected_suspect_id = bundle.public.suspects[0].id
         self.selected_evidence_id = None
         if self.selected_mode == GameMode.SUSPECT:
             self.navigate("interrogation")
+        elif self.selected_mode == GameMode.AI_VS_AI:
+            self.navigate("ai_vs_ai")
         else:
             self.navigate("location_investigation")
         self.toast.show(f"Investigation started: {bundle.public.title}")
@@ -215,14 +299,13 @@ class MindHeistApp:
         self.selected_mode = GameMode(snap["mode"])
         self.selected_difficulty = Difficulty(snap["difficulty"])
         self.selected_player_suspect_id = snap.get("player_suspect_id", self.cases[case_idx].public.suspects[0].id)
+        if "agent_type" in snap:
+            self.settings["ai_agent"] = snap["agent_type"]
+        if "search_strategy" in snap:
+            self.settings["search_strategy"] = snap["search_strategy"]
         self.start_new_investigation()
         assert self.engine is not None
-        # Restore discovered & examined sets
-        p_obs = snap.get("player_obs", {})
-        self.engine.player_obs.searched_locations = set(p_obs.get("searched_locations", []))
-        self.engine.player_obs.discovered_evidence = set(p_obs.get("discovered_evidence", []))
-        self.engine.player_obs.examined_evidence = set(p_obs.get("examined_evidence", []))
-        self.engine.player_obs.turn = int(p_obs.get("turn", 0))
+        self.engine.restore_from_snapshot(snap)
         self.toast.show("Resumed saved case.")
 
     def request_abandon_to_menu(self) -> None:
@@ -325,6 +408,11 @@ class MindHeistApp:
             self.toast.update(dt_ms)
             if self.trainer.progress.active and not self.trainer.progress.paused:
                 self.trainer.run_batch(batch_size=3)
+            if self.ai_vs_ai_autoplay and self.engine and self.engine.mode == GameMode.AI_VS_AI and not self.engine.finished:
+                self._ai_vs_ai_timer_ms += dt_ms
+                if self._ai_vs_ai_timer_ms >= 750:
+                    self._ai_vs_ai_timer_ms = 0
+                    self.step_ai_vs_ai()
             mouse_pos = pygame.mouse.get_pos()
 
             for event in pygame.event.get():
