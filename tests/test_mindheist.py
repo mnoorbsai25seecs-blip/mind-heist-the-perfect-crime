@@ -183,7 +183,7 @@ def test_all_18_pygame_screens_render_headless():
 
     app = MindHeistApp(headless=True)
     app.start_new_investigation()
-    assert len(SCREEN_RENDERERS) == 18
+    assert len(SCREEN_RENDERERS) == 19
     assert app.engine is not None
     assert app.engine.ai_analysis_revealed is False  # Hidden by default!
     for screen_name in SCREEN_RENDERERS:
@@ -294,3 +294,103 @@ def test_suspect_strategies_and_grounded_explanations(all_cases):
     beliefs = ai.evaluate_beliefs(obs)
     assert any(tag in beliefs.last_decision_summary for tag in ("[Inference]", "Learned policy"))
     assert any(tag in step for step in beliefs.reasoning_steps for tag in ("[Fact]", "[Inference]", "[Contradiction]", "[Uncertainty]"))
+
+
+def test_all_ai_models_and_search_strategies(all_cases):
+    from mindheist.ai.search import InvestigationSearchPlanner
+    from mindheist.config import SearchStrategy
+    from mindheist.engine.investigation_engine import create_detective_ai
+
+    bundle = all_cases[0]
+    obs = DetectiveObservation(case=bundle.public, turn=2, max_turns=16)
+    first_loc = bundle.public.locations[0]
+    obs.searched_locations.add(first_loc.id)
+    for eid in first_loc.evidence_ids:
+        obs.discovered_evidence.add(eid)
+
+    planner = InvestigationSearchPlanner(max_depth=3, max_nodes=48)
+    for strat in SearchStrategy:
+        ai = create_detective_ai(AIAgentType.MINIMAX, Difficulty.HARD, seed=11, search_strategy=strat)
+        b = ai.evaluate_beliefs(obs)
+        res = planner.plan(obs, b, strat)
+        assert res.nodes_expanded >= 1
+        assert res.best_action is not None
+
+    for model in AIAgentType:
+        ai = create_detective_ai(model, Difficulty.MEDIUM, seed=11, search_strategy=SearchStrategy.ASTAR)
+        act = ai.choose_action(obs)
+        assert act.action_type in ("search_location", "examine_evidence", "interrogate", "present_evidence", "accuse", "inconclusive")
+        beliefs = ai.evaluate_beliefs(obs)
+        assert pytest.approx(sum(beliefs.suspicion.values()), abs=1e-2) == 1.0
+
+
+def test_midgame_ai_switch_turn_limit_and_full_snapshot(all_cases):
+    from mindheist.config import SearchStrategy
+
+    bundle = all_cases[0]
+    eng = InvestigationEngine(
+        bundle,
+        GameMode.DETECTIVE,
+        Difficulty.MEDIUM,
+        agent_type=AIAgentType.MINIMAX,
+        search_strategy=SearchStrategy.BFS,
+        max_turns=3,
+        seed=9,
+    )
+    assert eng.assistant_ai.name == "Minimax (Alpha-Beta)"
+    eng.set_ai_config(AIAgentType.EXPECTIMINIMAX, SearchStrategy.ASTAR)
+    assert eng.assistant_ai.name == "Expectiminimax"
+    assert eng.search_strategy == SearchStrategy.ASTAR
+
+    # Take 3 turns, then verify turn limit blocks turn 4
+    culprit_id = bundle.truth.culprit_id
+    eng.player_search_location(bundle.public.locations[0].id)
+    eng.player_interrogate(culprit_id, QuestionStyle.PRESS)
+    eng.player_interrogate(culprit_id, QuestionStyle.CONFRONT)
+    assert eng.player_obs.turn == 3
+    msg = eng.player_search_location(bundle.public.locations[1].id)
+    assert "Turn limit reached" in msg
+    assert eng.player_obs.turn == 3
+
+    # Full snapshot roundtrip preserves questioned_counts, revealed_claims, and AI config
+    snap = eng.to_snapshot()
+    eng2 = InvestigationEngine(bundle, GameMode.DETECTIVE, Difficulty.MEDIUM, seed=9)
+    eng2.restore_from_snapshot(snap)
+    assert eng2.player_obs.turn == 3
+    assert eng2.player_obs.questioned_counts.get(culprit_id) == 2
+    assert len(eng2.player_obs.revealed_claims.get(culprit_id, [])) >= 1
+    assert snap["agent_type"] == AIAgentType.EXPECTIMINIMAX.value
+    assert snap["search_strategy"] == SearchStrategy.ASTAR.value
+
+
+def test_ai_vs_ai_arena_mode(all_cases):
+    from mindheist.config import SearchStrategy
+    from mindheist.ui.app import MindHeistApp
+
+    bundle = all_cases[0]
+    eng = InvestigationEngine(
+        bundle,
+        GameMode.AI_VS_AI,
+        Difficulty.HARD,
+        agent_type=AIAgentType.MINIMAX,
+        search_strategy=SearchStrategy.ASTAR,
+        ai2_agent_type=AIAgentType.BASELINE,
+        ai2_search_strategy=SearchStrategy.BFS,
+        seed=15,
+        max_turns=16,
+    )
+    assert eng.ai_analysis_revealed is True
+    for _ in range(16):
+        if eng.finished:
+            break
+        eng.step_ai_vs_ai_turn()
+    assert eng.finished
+    assert eng.winner in ("player", "ai", "draw")
+
+    app = MindHeistApp(headless=True)
+    app.select_mode(GameMode.AI_VS_AI)
+    app.start_new_investigation()
+    assert app.screen == "ai_vs_ai"
+    app.render_frame()
+    app.step_ai_vs_ai()
+    app.render_frame()
